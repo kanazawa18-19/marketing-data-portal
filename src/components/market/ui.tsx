@@ -138,6 +138,24 @@ export function useService(data: PortalData) {
   return { serviceId, picker };
 }
 
+// タブを切り替えても同じ施設を見られるように覚えておく
+let lastFacility = "";
+
+/** 施設の選択。未選択なら先頭 */
+export function useFacility(data: PortalData) {
+  const [selected, setSelected] = useState(lastFacility);
+  const facility = data.facilities.find((f) => f.id === selected) ?? data.facilities[0] ?? null;
+  const picker = (
+    <Select
+      label="施設"
+      value={facility?.id ?? ""}
+      onChange={(v) => { lastFacility = v; setSelected(v); }}
+      options={data.facilities.map((f) => ({ value: f.id, label: `${f.name}（${f.id}）` }))}
+    />
+  );
+  return { facility, picker };
+}
+
 /** 長い一覧を少しずつ出す */
 export function Paged<T>({ items, render, size = 30 }: { items: T[]; render: (item: T, i: number) => ReactNode; size?: number }) {
   const [limit, setLimit] = useState(size);

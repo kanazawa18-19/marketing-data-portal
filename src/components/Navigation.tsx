@@ -9,6 +9,8 @@ const MENU = [
   { href: "/facilities", label: "施設一覧" },
   { href: "/timeline", label: "施策タイムライン" },
   { href: "/market", label: "市場・施設" },
+  { href: "/diagnosis", label: "施設の診断" },
+  { href: "/proposal", label: "提案・効果" },
 ];
 
 export default function Navigation() {
@@ -30,7 +32,7 @@ export default function Navigation() {
   ));
 
   return (
-    <nav className="bg-white border-b border-gray-200 sticky top-0 z-50">
+    <nav className="bg-white border-b border-gray-200 sticky top-0 z-50 print:hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16 items-center">
           <div className="flex items-center gap-8">
@@ -42,7 +44,7 @@ export default function Navigation() {
                 マーケティングポータル
               </span>
             </Link>
-            {accessToken && <div className="hidden md:flex items-center gap-6">{links}</div>}
+            {accessToken && <div className="hidden lg:flex items-center gap-5">{links}</div>}
           </div>
           <div className="flex items-center gap-3">
             {user ? (
@@ -74,7 +76,7 @@ export default function Navigation() {
             )}
           </div>
         </div>
-        {accessToken && <div className="flex md:hidden items-center gap-5 overflow-x-auto pb-2">{links}</div>}
+        {accessToken && <div className="flex lg:hidden items-center gap-5 overflow-x-auto pb-2">{links}</div>}
       </div>
     </nav>
   );

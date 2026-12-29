@@ -2,10 +2,11 @@
 import { buildPortalData, type LoadedData } from "./portalData";
 import { SHEET_NAMES, type SheetName } from "./sheetSchema";
 
-const BASE = `https://sheets.googleapis.com/v4/spreadsheets/${process.env.NEXT_PUBLIC_SPREADSHEET_ID}`;
+const API = "https://sheets.googleapis.com/v4/spreadsheets/";
+const BASE = `${API}${process.env.NEXT_PUBLIC_SPREADSHEET_ID}`;
 
-async function get(token: string, path: string) {
-  const res = await fetch(`${BASE}${path}`, { headers: { Authorization: `Bearer ${token}` } });
+async function get(token: string, path: string, base = BASE) {
+  const res = await fetch(`${base}${path}`, { headers: { Authorization: `Bearer ${token}` } });
   if (!res.ok) {
     throw new Error(
       res.status === 401
@@ -31,4 +32,14 @@ export async function fetchPortalData(token: string): Promise<LoadedData> {
     names.forEach((n, i) => (values[n] = data.valueRanges?.[i]?.values ?? []));
   }
   return buildPortalData(values);
+}
+
+/** 別のスプレッドシート（OTA診断の結果）の先頭シートを読む */
+export async function fetchOtaRows(token: string, id: string): Promise<unknown[][]> {
+  const base = `${API}${encodeURIComponent(id)}`;
+  const meta = await get(token, "?fields=sheets.properties.title", base);
+  const title: string | undefined = meta.sheets?.[0]?.properties?.title;
+  if (!title) throw new Error("診断シートを読めませんでした");
+  const data = await get(token, `/values/${encodeURIComponent(`'${title}'!A1:D2000`)}`, base);
+  return data.values ?? [];
 }

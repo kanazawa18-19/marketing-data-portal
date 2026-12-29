@@ -12,7 +12,7 @@ import { ADOPTION_STATES, type Facility } from "@/domain/types";
 import FacilityDetail from "./FacilityDetail";
 import {
   Card, Empty, ExternalLink, Input, Paged, Reasons, Select, SourceList, SourceNote,
-  options, useService, type TabProps,
+  options, useFacility, useService, type TabProps,
 } from "./ui";
 
 export function SearchTab({ data, date }: TabProps) {
@@ -147,11 +147,11 @@ export function MapTab({ data, date }: TabProps) {
     <div className="space-y-3">
       <div className="sm:max-w-xs">{picker}</div>
       <p className="text-xs text-gray-500">
-        マスは「導入中/台帳の施設数」。色が濃いほど導入中が多く、? は状況がすべて不明です。押すと施設を表示します。
+        数字は「導入中/台帳の施設数」で、「不明」は状況が分からない施設の数です。色が濃いほど導入中が多く、押すと施設を表示します。
       </p>
       <SourceList items={data.adoptions.filter((a) => a.serviceId === serviceId)} />
       <Card>
-        <div className="grid grid-cols-13 gap-0.5 max-w-2xl" style={{ gridTemplateColumns: "repeat(13, minmax(0, 1fr))" }}>
+        <div className="hidden md:grid grid-cols-13 gap-0.5 max-w-3xl" style={{ gridTemplateColumns: "repeat(13, minmax(0, 1fr))" }}>
           {PREFECTURES.map((name) => {
             const [col, row] = PREFECTURE_TILES[name];
             const c = byPrefecture.get(name);
@@ -161,7 +161,7 @@ export function MapTab({ data, date }: TabProps) {
                 key={name}
                 onClick={() => setSelected(name)}
                 aria-label={`${name} ${c ? `導入中${c.adopted} 施設${c.total} 不明${c.unknown}` : "台帳に施設なし"}`}
-                className={`aspect-square rounded text-[9px] sm:text-xs leading-tight border ${selected === name ? "border-gray-900" : "border-gray-200"}`}
+                className={`aspect-square rounded text-[10px] lg:text-xs leading-tight border ${selected === name ? "border-gray-900" : "border-gray-200"}`}
                 style={{
                   gridColumn: col + 1,
                   gridRow: row + 1,
@@ -171,10 +171,32 @@ export function MapTab({ data, date }: TabProps) {
                 {name === "北海道" ? name : name.slice(0, -1)}
                 <br />
                 {c ? (rate === null ? "?" : `${c.adopted}/${c.total}`) : "-"}
+                {c && c.unknown > 0 && <span className="block text-amber-800">不明{c.unknown}</span>}
               </button>
             );
           })}
         </div>
+        <ul className="md:hidden space-y-1">
+          {PREFECTURES.filter((name) => byPrefecture.has(name)).map((name) => {
+            const c = byPrefecture.get(name)!;
+            return (
+              <li key={name}>
+                <button
+                  onClick={() => setSelected(name)}
+                  aria-pressed={selected === name}
+                  className={`w-full flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg border text-sm text-left ${selected === name ? "border-gray-900" : "border-gray-200"}`}
+                >
+                  <span>{name} ›</span>
+                  <span className="text-xs">
+                    導入中 {c.unknown < c.total ? c.adopted : "不明"} / 施設 {c.total}
+                    {c.unknown > 0 && <span className="text-amber-800 ml-2">状況不明 {c.unknown}</span>}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        {byPrefecture.size === 0 && <p className="text-sm text-gray-500">都道府県の分かる施設がありません。</p>}
         {noPrefecture > 0 && <p className="text-xs text-amber-700 mt-2">都道府県が不明の{noPrefecture}件は図にありません</p>}
       </Card>
 
@@ -240,18 +262,12 @@ function CompareValues({ facility: f }: { facility: Facility }) {
 }
 
 export function SimilarTab({ data }: TabProps) {
-  const [keyword, setKeyword] = useState("");
-  const [id, setId] = useState("");
-  const matches = data.facilities.filter((f) => `${f.id} ${f.name}`.includes(keyword)).slice(0, 100);
-  const base = data.facilities.find((f) => f.id === id) ?? matches[0];
+  const { facility: base, picker } = useFacility(data);
   const list = base ? similarFacilities(base, data.facilities) : [];
 
   return (
     <div className="space-y-3">
-      <div className="grid sm:grid-cols-2 gap-3 sm:max-w-xl">
-        <Input label="施設名で絞る" value={keyword} onChange={(v) => { setKeyword(v); setId(""); }} />
-        <Select label="基準の施設" value={base?.id ?? ""} onChange={setId} options={matches.map((f) => ({ value: f.id, label: f.name }))} />
-      </div>
+      <div className="sm:max-w-md">{picker}</div>
       {!base ? (
         <Empty>該当する施設がありません。</Empty>
       ) : (

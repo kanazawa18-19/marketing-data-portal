@@ -4,6 +4,7 @@
 import { useState, type ReactNode } from "react";
 import type { Provenance, Sourced } from "@/domain/provenance";
 import { weakestConfidence } from "@/domain/provenance";
+import { filterFacilities } from "@/domain/search";
 import type { PortalData } from "@/domain/types";
 
 export interface TabProps {
@@ -19,7 +20,7 @@ const BADGE = {
 
 export function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="text-indigo-600 underline underline-offset-2">
+    <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-11 text-indigo-600 underline underline-offset-2">
       {children} ↗
     </a>
   );
@@ -141,17 +142,31 @@ export function useService(data: PortalData) {
 // タブを切り替えても同じ施設を見られるように覚えておく
 let lastFacility = "";
 
-/** 施設の選択。未選択なら先頭 */
+/** 施設の選択。名前や番号で絞り込める。未選択なら先頭 */
 export function useFacility(data: PortalData) {
   const [selected, setSelected] = useState(lastFacility);
+  const [keyword, setKeyword] = useState("");
   const facility = data.facilities.find((f) => f.id === selected) ?? data.facilities[0] ?? null;
+  const matches = filterFacilities(data.facilities, keyword);
+  const choose = (id: string) => { lastFacility = id; setSelected(id); };
+  const search = (value: string) => {
+    setKeyword(value);
+    // 絞り込みで今の施設が外れたら、先頭の候補に移る
+    const found = filterFacilities(data.facilities, value);
+    if (found.length && !found.some((f) => f.id === facility?.id)) choose(found[0].id);
+  };
+  const shown = matches.length ? matches : facility ? [facility] : [];
   const picker = (
-    <Select
-      label="施設"
-      value={facility?.id ?? ""}
-      onChange={(v) => { lastFacility = v; setSelected(v); }}
-      options={data.facilities.map((f) => ({ value: f.id, label: `${f.name}（${f.id}）` }))}
-    />
+    <div className="space-y-2">
+      <Input label="施設を絞り込む（名前・番号）" value={keyword} onChange={search} />
+      {keyword && !matches.length && <p className="text-xs text-amber-700">該当する施設がありません</p>}
+      <Select
+        label="施設"
+        value={facility?.id ?? ""}
+        onChange={choose}
+        options={shown.map((f) => ({ value: f.id, label: `${f.name}（${f.id}）` }))}
+      />
+    </div>
   );
   return { facility, picker };
 }

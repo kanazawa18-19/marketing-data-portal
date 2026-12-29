@@ -21,6 +21,12 @@ export const EMPTY_QUERY: SearchQuery = {
 
 const normalize = (s: string) => s.normalize("NFKC").toLowerCase();
 
+/** 施設の選択欄の絞り込み。空白区切りは全部を含むもの */
+export function filterFacilities(facilities: Facility[], keyword: string): Facility[] {
+  const words = normalize(keyword).split(/\s+/).filter(Boolean);
+  return facilities.filter((f) => words.every((w) => normalize(`${f.id} ${f.name}`).includes(w)));
+}
+
 export function searchFacilities(data: PortalData, q: SearchQuery, date: string) {
   const orgNames = new Map(data.organizations.map((o) => [o.id, o.name]));
   const words = normalize(q.keyword).split(/\s+/).filter(Boolean);

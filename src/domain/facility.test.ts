@@ -5,7 +5,7 @@ import { buildPortalData } from "../lib/portalData";
 import { adoption, facility, facilityEvent, service, source } from "./fixtures";
 import { upcomingOpenings } from "./openings";
 import { PREFECTURES, PREFECTURE_TILES } from "./prefectures";
-import { EMPTY_QUERY, searchFacilities } from "./search";
+import { EMPTY_QUERY, filterFacilities, searchFacilities } from "./search";
 import { compareFacilities, facilitiesLikeCases, similarFacilities } from "./similarity";
 import type { PortalData } from "./types";
 
@@ -83,6 +83,11 @@ describe("営業地図", () => {
 });
 
 describe("施設の検索", () => {
+  it("選択欄は名前と番号で絞り、全角半角を区別しない", () => {
+    const list = [facility(), facility({ id: "F2", name: "架空ビジネスホテル" })];
+    expect(filterFacilities(list, "ｆ２ ホテル").map((f) => f.id)).toEqual(["F2"]);
+    expect(filterFacilities(list, "")).toHaveLength(2);
+  });
   const data: PortalData = {
     ...buildPortalData({}).data,
     facilities: [facility(), facility({ id: "F2", name: "架空ビジネスホテル", rooms: null })],

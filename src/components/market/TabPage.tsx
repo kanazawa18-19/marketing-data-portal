@@ -9,6 +9,7 @@ import LoadError from "@/components/LoadError";
 import { Card, ExternalLink, Input, Select } from "@/components/market/ui";
 import { todayJst } from "@/domain/dates";
 import { useGoogleAuth } from "@/hooks/useGoogleAuth";
+import { currentResult } from "@/lib/authSession";
 import type { LoadedData, SheetProblem } from "@/lib/portalData";
 import { LOGIN_EXPIRED, SPREADSHEET_URL, fetchPortalData } from "@/lib/portalSheets";
 
@@ -25,20 +26,25 @@ function TabContent({ title, path, tabs }: Props) {
   const { accessToken, ready, signIn } = useGoogleAuth();
   const router = useRouter();
   const tabId = useSearchParams().get("tab");
-  const [loaded, setLoaded] = useState<LoadedData | null>(null);
-  const [error, setError] = useState("");
+  const [result, setResult] = useState<{ key: string; loaded?: LoadedData; error?: string } | null>(null);
   const [date, setDate] = useState("");
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!ready) return;
     if (!accessToken) { router.push("/"); return; }
+    let stale = false; // 切り替え前の要求の結果は捨てる
+    const key = `${attempt} ${accessToken}`;
     fetchPortalData(accessToken)
-      .then((result) => { setLoaded(result); setError(""); })
-      .catch((e) => setError(e.message));
+      .then((loaded) => { if (!stale) setResult({ key, loaded }); })
+      .catch((e) => { if (!stale) setResult({ key, error: e.message }); });
+    return () => { stale = true; };
   }, [accessToken, ready, router, attempt]);
 
-  const retry = () => { setError(""); setLoaded(null); setAttempt((n) => n + 1); };
+  const current = currentResult(result, `${attempt} ${accessToken}`);
+  const loaded = current?.loaded ?? null;
+  const error = current?.error ?? "";
+  const retry = () => setAttempt((n) => n + 1);
 
   const tab = tabs.find((t) => t.id === tabId) ?? tabs[0];
   const baseDate = date || todayJst();

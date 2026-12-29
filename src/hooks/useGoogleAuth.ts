@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import { AUTH_EVENT, STORAGE_KEY_EXPIRY, STORAGE_KEY_TOKEN, STORAGE_KEY_USER, readSession } from "@/lib/authSession";
 
 export interface GoogleUser {
   name: string;
@@ -27,9 +28,6 @@ declare global {
 const SCOPE =
   "https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/spreadsheets.readonly openid email profile";
 const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID!;
-const STORAGE_KEY_TOKEN = "gapi_token";
-const STORAGE_KEY_USER = "gapi_user";
-const STORAGE_KEY_EXPIRY = "gapi_expiry";
 
 export function useGoogleAuth() {
   const [accessToken, setAccessToken] = useState<string | null>(null);
@@ -40,14 +38,20 @@ export function useGoogleAuth() {
 
   // Load saved session
   useEffect(() => {
-    const token = localStorage.getItem(STORAGE_KEY_TOKEN);
-    const expiry = Number(localStorage.getItem(STORAGE_KEY_EXPIRY) ?? 0);
-    const savedUser = localStorage.getItem(STORAGE_KEY_USER);
-    if (token && expiry > Date.now()) {
-      setAccessToken(token);
-      if (savedUser) setUser(JSON.parse(savedUser));
-    }
+    const sync = () => {
+      const session = readSession(localStorage, Date.now());
+      setAccessToken(session.token);
+      setUser(session.user ? JSON.parse(session.user) : null);
+    };
+    sync();
     setReady(true); // 読み込み完了（token有無に関わらず）
+    // 他の部品・他のタブでのログアウトや切り替えも反映する
+    window.addEventListener(AUTH_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(AUTH_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
   }, []);
 
   // Load GSI script
@@ -78,17 +82,21 @@ export function useGoogleAuth() {
         if (response.error || !response.access_token) return;
         const token = response.access_token;
         const expiry = Date.now() + (response.expires_in ?? 3600) * 1000 - 60_000;
+        // 前のアカウントの名前を残さない
+        localStorage.removeItem(STORAGE_KEY_USER);
         localStorage.setItem(STORAGE_KEY_TOKEN, token);
         localStorage.setItem(STORAGE_KEY_EXPIRY, String(expiry));
-        setAccessToken(token);
+        window.dispatchEvent(new Event(AUTH_EVENT));
 
         try {
           const info = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
             headers: { Authorization: `Bearer ${token}` },
           }).then((r) => r.json());
           const u: GoogleUser = { name: info.name, email: info.email, picture: info.picture };
-          setUser(u);
+          // 待っている間にログアウト・切り替えがあれば捨てる
+          if (localStorage.getItem(STORAGE_KEY_TOKEN) !== token) return;
           localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(u));
+          window.dispatchEvent(new Event(AUTH_EVENT));
         } catch {
           // ignore
         }
@@ -101,11 +109,10 @@ export function useGoogleAuth() {
   }, []);
 
   const signOut = useCallback(() => {
-    setAccessToken(null);
-    setUser(null);
     localStorage.removeItem(STORAGE_KEY_TOKEN);
     localStorage.removeItem(STORAGE_KEY_USER);
     localStorage.removeItem(STORAGE_KEY_EXPIRY);
+    window.dispatchEvent(new Event(AUTH_EVENT));
   }, []);
 
   return { accessToken, user, signIn, signOut, ready };

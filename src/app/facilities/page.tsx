@@ -6,31 +6,32 @@ import { useGoogleAuth } from "@/hooks/useGoogleAuth";
 import Navigation from "@/components/Navigation";
 import FacilityCard from "@/components/FacilityCard";
 import LoadError from "@/components/LoadError";
+import { currentResult } from "@/lib/authSession";
 import { listFacilityFolders, type DriveFolder } from "@/lib/driveClient";
 
 export default function FacilitiesPage() {
   const { accessToken, ready, signIn } = useGoogleAuth();
   const router = useRouter();
-  const [facilities, setFacilities] = useState<DriveFolder[]>([]);
-  const [filtered, setFiltered] = useState<DriveFolder[]>([]);
+  const [result, setResult] = useState<{ key: string; facilities?: DriveFolder[]; error?: string } | null>(null);
   const [query, setQuery] = useState("");
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!ready) return;
     if (!accessToken) { router.push("/"); return; }
+    let stale = false; // 切り替え前の要求の結果は捨てる
+    const key = `${attempt} ${accessToken}`;
     listFacilityFolders(accessToken)
-      .then((data) => { setFacilities(data); setFiltered(data); setError(""); })
-      .catch((e) => setError(e.message))
-      .finally(() => setIsLoading(false));
+      .then((facilities) => { if (!stale) setResult({ key, facilities }); })
+      .catch((e) => { if (!stale) setResult({ key, error: e.message }); });
+    return () => { stale = true; };
   }, [accessToken, ready, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
-    if (!query.trim()) { setFiltered(facilities); return; }
-    setFiltered(facilities.filter((f) => f.name.toLowerCase().includes(query.toLowerCase())));
-  }, [query, facilities]);
+  const current = currentResult(result, `${attempt} ${accessToken}`);
+  const isLoading = !current;
+  const error = current?.error ?? "";
+  const facilities = current?.facilities ?? [];
+  const filtered = query.trim() ? facilities.filter((f) => f.name.toLowerCase().includes(query.toLowerCase())) : facilities;
 
   return (
     <>
@@ -75,7 +76,7 @@ export default function FacilitiesPage() {
                 ? "ログインの期限が切れました。ログインし直してください。"
                 : "施設のフォルダを読み込めませんでした。"
             }
-            onRetry={() => { setError(""); setIsLoading(true); setAttempt((n) => n + 1); }}
+            onRetry={() => setAttempt((n) => n + 1)}
             onSignIn={error.endsWith("401") ? signIn : undefined}
           />
         ) : filtered.length === 0 ? (

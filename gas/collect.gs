@@ -8,6 +8,10 @@ const TARGETS = {
   求人: ["施設番号", "職種", "掲載開始日"],
   補助金: ["補助金番号"],
   施設の出来事: ["施設番号", "施設名", "種類", "日付"],
+  // 取るたびに値が変わるものは、取得日が違えば別の行として残す
+  料金記録: ["施設番号", "販売先", "宿泊日", "人数", "食事", "取消条件", "取得日"],
+  掲載情報: ["施設番号", "媒体", "取得日"],
+  口コミ集計: ["施設番号", "媒体", "対象月", "取得日"],
 };
 const MAX_ROWS_PER_RUN = 1000;
 
@@ -23,7 +27,7 @@ function sourceBlockReason(source, today) {
   const missing = ["取得元番号", "URL", "目的", "規約URL", "規約確認日", "頻度日数", "取込先シート"].filter((c) => !source[c]);
   if (missing.length) return "未記入: " + missing.join("、");
   if (!/^https:\/\/\S+$/.test(source["URL"])) return "URLは https で始める";
-  if (!TARGETS.hasOwnProperty(source["取込先シート"])) return "取込先にできないシート";
+  if (!TARGETS.hasOwnProperty(source["取込先シート"]) && source["取込先シート"] !== "サイト確認") return "取込先にできないシート";
   const days = Number(source["頻度日数"]);
   if (!(days >= 1)) return "頻度日数は1以上";
   const last = Date.parse(toDay(source["最終実行日時"]));
@@ -43,7 +47,7 @@ function planRows(target, existing, csv, sourceUrl, today) {
   const csvHeader = (csv[0] || []).map((h) => String(h).replace(/^\uFEFF/, "").trim());
   const keys = TARGETS[target];
   const lacking = keys.concat(["出典URL", "取得日", "確度"]).filter((c) => header.indexOf(c) === -1)
-    .concat(keys.filter((c) => csvHeader.indexOf(c) === -1));
+    .concat(keys.filter((c) => c !== "取得日" && csvHeader.indexOf(c) === -1));
   if (lacking.length) throw new Error("列が足りない: " + lacking.join("、"));
 
   const keyOf = (get) => JSON.stringify(keys.map((c) => (c === "対象月" ? toDay(get(c)).slice(0, 7) : toDay(get(c)))));
@@ -53,8 +57,8 @@ function planRows(target, existing, csv, sourceUrl, today) {
   const rows = [];
   csv.slice(1, MAX_ROWS_PER_RUN + 1).forEach(function (line) {
     const get = (c) => (csvHeader.indexOf(c) === -1 ? "" : String(line[csvHeader.indexOf(c)] || "").trim());
-    if (keys.every((c) => !get(c))) return;
-    const key = keyOf(get);
+    if (keys.every((c) => c === "取得日" || !get(c))) return;
+    const key = keyOf((c) => (c === "取得日" ? today : get(c)));
     if (seen[key]) return;
     seen[key] = true;
     rows.push(header.map(function (column) {
@@ -69,6 +73,7 @@ function planRows(target, existing, csv, sourceUrl, today) {
 }
 
 function collectOne_(book, source, today) {
+  if (source["取込先シート"] === "サイト確認") return collectSites_(book, source, today);
   const response = UrlFetchApp.fetch(source["URL"], { followRedirects: false, muteHttpExceptions: true });
   // 転送先は許可した取得元ではないので追わない
   if (response.getResponseCode() !== 200) throw new Error("取得に失敗（" + response.getResponseCode() + "）");

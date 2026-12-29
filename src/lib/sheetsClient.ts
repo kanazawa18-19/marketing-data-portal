@@ -1,3 +1,5 @@
+import { safeUrl } from "@/domain/provenance";
+
 const SHEETS_BASE = "https://sheets.googleapis.com/v4/spreadsheets";
 const SPREADSHEET_ID = process.env.NEXT_PUBLIC_SPREADSHEET_ID!;
 
@@ -47,7 +49,7 @@ export async function fetchMeasures(token: string): Promise<Measure[]> {
       startMonth: r[3] ?? "",
       endMonth: r[4] ?? "",
       memo: r[5] ?? "",
-      docLink: r[6] ?? "",
+      docLink: safeUrl(r[6] ?? ""),
       evaluation: r[7] ?? "未評価",
     }));
 }

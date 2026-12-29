@@ -1,5 +1,6 @@
 // 新規開業・改装・ブランド変更を、開業日からの逆算で並べる（ADD-010）
 import { addDays, daysBetween } from "./dates";
+import { currentEvents } from "./facilityStatus";
 import type { FacilityEvent, Service } from "./types";
 
 export interface Milestone {
@@ -15,7 +16,7 @@ export interface Opening {
 }
 
 export function upcomingOpenings(events: FacilityEvent[], services: Service[], date: string): Opening[] {
-  return events
+  return currentEvents(events, date)
     .filter((e) => (e.kind === "新規開業" || e.kind === "改装" || e.kind === "ブランド変更") && e.date >= date)
     .sort((a, b) => a.date.localeCompare(b.date))
     .map((event) => ({

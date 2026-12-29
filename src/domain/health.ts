@@ -3,7 +3,7 @@ import { itFit } from "./itFit";
 import { compareListings } from "./listing";
 import { channelGaps, competitorPrices } from "./price";
 import type { Sourced } from "./provenance";
-import { complaints, foreignIncrease, scoreDecline, type ReviewJudgement } from "./reviews";
+import { complaintCount, complaints, foreignIncrease, scoreDecline, type ReviewJudgement } from "./reviews";
 import { entryProblem, entryState, siteChecksAt, siteFindings } from "./site";
 import type { PortalData } from "./types";
 
@@ -94,7 +94,7 @@ export function healthCheck(data: PortalData, facilityId: string, date: string):
     },
     {
       label: "公式より安い予約サイト", tab: "price",
-      status: judged(cheaper.length, compared.length, gaps.incomplete + gaps.rows.length - compared.length),
+      status: judged(cheaper.length, compared.length, gaps.incomplete + gaps.unpaired + gaps.rows.length - compared.length),
       details: compared.length ? [`比べた${compared.length}件のうち、公式より安い掲載が${cheaper.length}件`] : ["比べられる料金がない"],
       records: compared.flatMap((r) => [r.base, r.other]),
     },
@@ -111,7 +111,7 @@ export function healthCheck(data: PortalData, facilityId: string, date: string):
     {
       label: "口コミの不満", tab: "reviews",
       status: found.length ? "候補あり" : "取れていない",
-      details: found.map((c) => `${c.category} ${c.count}件`),
+      details: found.map((c) => `${c.category} ${complaintCount(c)}`),
       records: found.flatMap((c) => c.records),
     },
     {

@@ -3,7 +3,7 @@
 // 施設のタブ: 検索・開業と改装・閉館と休館・営業地図・似た施設・事例に似た施設
 import { useState } from "react";
 import { coverage } from "@/domain/coverageMap";
-import { statusAt } from "@/domain/facilityStatus";
+import { currentEvents, statusAt } from "@/domain/facilityStatus";
 import { upcomingOpenings } from "@/domain/openings";
 import { PREFECTURES, PREFECTURE_TILES } from "@/domain/prefectures";
 import { EMPTY_QUERY, searchFacilities, type SearchQuery } from "@/domain/search";
@@ -105,7 +105,7 @@ export function OpeningTab({ data, date }: TabProps) {
 
 export function ClosureTab({ data, date }: TabProps) {
   const facilities = new Map(data.facilities.map((f) => [f.id, f]));
-  const events = data.facilityEvents
+  const events = currentEvents(data.facilityEvents, date)
     .filter((e) => e.kind === "閉館" || e.kind === "休館" || e.kind === "再開")
     .sort((a, b) => b.date.localeCompare(a.date));
 
@@ -140,14 +140,14 @@ const DOT = { 導入中: "#4f46e5", 提案中: "#d97706", 未導入: "#6b7280", 
 export function MapTab({ data, date }: TabProps) {
   const { serviceId, picker } = useService(data);
   const [selected, setSelected] = useState("");
-  const { byPrefecture, points, noPrefecture, noLocation } = coverage({ ...data, serviceId, date });
-  const inPrefecture = data.facilities.filter((f) => f.prefecture === selected);
+  const { open, byPrefecture, points, noPrefecture, noLocation } = coverage({ ...data, serviceId, date });
+  const inPrefecture = open.filter((f) => f.prefecture === selected);
 
   return (
     <div className="space-y-3">
       <div className="sm:max-w-xs">{picker}</div>
       <p className="text-xs text-gray-500">
-        数字は「導入中/台帳の施設数」で、「不明」は状況が分からない施設の数です。色が濃いほど導入中が多く、押すと施設を表示します。
+        数字は「導入中/台帳の施設数」で、「不明」は状況が分からない施設の数です。色が濃いほど導入中が多く、押すと施設を表示します。閉館した施設は含めません。
       </p>
       <SourceList items={data.adoptions.filter((a) => a.serviceId === serviceId)} />
       <Card>

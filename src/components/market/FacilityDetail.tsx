@@ -1,7 +1,7 @@
 "use client";
 
 // 施設1件の内訳。役割ごとの組織（ADD-009）と導入状況を、基準日の時点で出す
-import { adoptionAt } from "@/domain/adoption";
+import { adoptionAt, adoptionRecordAt } from "@/domain/adoption";
 import { statusAt } from "@/domain/facilityStatus";
 import { relationsAt } from "@/domain/relations";
 import { ROLES, type Facility } from "@/domain/types";
@@ -45,9 +45,7 @@ export default function FacilityDetail({ facility: f, data, date }: TabProps & {
           })}
           {data.services.map((s) => {
             const state = adoptionAt(data.adoptions, f.id, s.id, date);
-            const record = data.adoptions
-              .filter((a) => a.facilityId === f.id && a.serviceId === s.id && a.start <= date)
-              .sort((a, b) => b.start.localeCompare(a.start))[0];
+            const record = adoptionRecordAt(data.adoptions, f.id, s.id, date);
             return (
               <div key={s.id}>
                 <dt className="text-gray-500">{s.name}</dt>

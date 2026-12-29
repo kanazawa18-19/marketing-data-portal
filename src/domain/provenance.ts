@@ -18,6 +18,21 @@ export function safeUrl(value: string): string {
   return /^https?:\/\/[^\s]+$/i.test(v) ? v : "";
 }
 
+const INTERNAL_HOSTS = [
+  "docs.google.com", "drive.google.com", "sheets.google.com", "script.google.com", "notion.so", "notion.site",
+  "slack.com", "backlog.com", "backlog.jp", "cybozu.com", "zoho.com", "zoho.jp",
+];
+
+/** 社内の人しか開けない（開かせたくない）URL。社外に渡す紙には載せない */
+export function isInternalUrl(value: string): boolean {
+  try {
+    const host = new URL(value).hostname.toLowerCase();
+    return INTERNAL_HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
+  } catch {
+    return false;
+  }
+}
+
 export function makeProvenance(sourceUrl: string, fetchedOn: string, confidence: string): Provenance {
   const url = safeUrl(sourceUrl);
   const c = confidence.trim();

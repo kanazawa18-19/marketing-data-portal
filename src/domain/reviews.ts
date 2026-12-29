@@ -82,7 +82,8 @@ export function foreignIncrease(stats: ReviewStat[], facilityId: string, date: s
 
 export interface Complaint {
   category: string;
-  count: number;
+  count: number; // 件数が分かる記録の合計
+  unknownCount: number; // 件数が不明の記録の数
   summaries: string[];
   products: ComplaintProduct[];
   records: ReviewPoint[];
@@ -108,8 +109,15 @@ export function complaints(
       category,
       records,
       count: records.reduce((n, p) => n + (p.count ?? 0), 0),
+      unknownCount: records.filter((p) => p.count === null).length,
       summaries: Array.from(new Set(records.map((p) => p.summary).filter(Boolean))).slice(0, 5),
       products: products.filter((x) => x.category === category),
     };
   }).sort((a, b) => b.count - a.count);
+}
+
+/** 件数不明を0件と書かない */
+export function complaintCount(c: Complaint): string {
+  if (!c.unknownCount) return `${c.count}件`;
+  return c.unknownCount === c.records.length ? "件数不明" : `${c.count}件以上（件数不明の記録あり）`;
 }

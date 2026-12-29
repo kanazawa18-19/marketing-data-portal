@@ -26,9 +26,11 @@ export function coverage(input: {
   const points: CoveragePoint[] = [];
   let noPrefecture = 0;
   let noLocation = 0;
+  const open: Facility[] = []; // 地図の件数と一覧で同じ施設を使う
 
   for (const facility of input.facilities) {
     if (statusAt(input.facilityEvents, facility.id, input.date).state === "閉館") continue;
+    open.push(facility);
     const state = adoptionAt(input.adoptions, facility.id, input.serviceId, input.date);
     if (PREFECTURE_TILES[facility.prefecture]) {
       const c = byPrefecture.get(facility.prefecture) ?? { total: 0, adopted: 0, unknown: 0 };
@@ -40,5 +42,5 @@ export function coverage(input: {
     if (facility.lat === null || facility.lng === null) noLocation += 1;
     else points.push({ facility, state });
   }
-  return { byPrefecture, points, noPrefecture, noLocation };
+  return { open, byPrefecture, points, noPrefecture, noLocation };
 }

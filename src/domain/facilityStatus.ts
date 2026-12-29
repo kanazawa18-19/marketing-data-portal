@@ -1,4 +1,5 @@
 // 閉館・休館・再開（ADD-008）
+import { revisedBy } from "./records";
 import type { FacilityEvent } from "./types";
 
 export type OperatingState = "営業中" | "休館中" | "閉館" | "不明";
@@ -17,9 +18,11 @@ const STATE_AFTER: Partial<Record<FacilityEvent["kind"], OperatingState>> = {
   新規開業: "営業中",
 };
 
+export const currentEvents = (events: FacilityEvent[], date: string) =>
+  revisedBy(events, (e) => [e.facilityId, e.facilityName, e.kind, e.date], date);
+
 export function statusAt(events: FacilityEvent[], facilityId: string, date: string): FacilityStatus {
-  const own = events
-    .filter((e) => e.facilityId === facilityId && STATE_AFTER[e.kind])
+  const own = currentEvents(events.filter((e) => e.facilityId === facilityId && STATE_AFTER[e.kind]), date)
     .sort((a, b) => a.date.localeCompare(b.date));
   const past = own.filter((e) => e.date <= date);
   const basis = past[past.length - 1] ?? null;

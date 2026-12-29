@@ -4,18 +4,19 @@
 import { useState } from "react";
 import { achievedStreaks, caseCandidates, effectRows, type EffectRow } from "@/domain/effect";
 import { comparisonTable, figureProblems, marketReport, similarCases } from "@/domain/proposal";
+import { isInternalUrl } from "@/domain/provenance";
 import { simulate, type RoiInput } from "@/domain/roi";
 import {
   Card, Empty, ExternalLink, Input, Paged, Reasons, Select, SourceNote,
   options, useFacility, useService, type TabProps,
 } from "./ui";
 
-export function SimilarCaseTab({ data }: TabProps) {
+export function SimilarCaseTab({ data, date }: TabProps) {
   const { facility, picker } = useFacility(data);
   const [serviceId, setServiceId] = useState("");
   const [publicOnly, setPublicOnly] = useState("");
   if (!facility) return <Empty>施設台帳に施設がありません。</Empty>;
-  const found = similarCases(data, facility.id, serviceId).filter((c) => !publicOnly || c.isPublic);
+  const found = similarCases(data, facility.id, serviceId, date).filter((c) => !publicOnly || c.isPublic);
 
   return (
     <div className="space-y-3">
@@ -143,11 +144,11 @@ export function ReportTab({ data, date }: TabProps) {
         <h3 className="text-sm font-semibold mt-3">地域の動き（前年同月比）</h3>
         {report.trends.length === 0 && <p className="text-sm text-gray-500">出せる数字がありません。</p>}
         {report.trends.slice(0, 8).map((t) => (
-          <div key={JSON.stringify([t.metric, t.area])} className="break-inside-avoid">
+          <div key={JSON.stringify([t.metric, t.areaKind, t.area])} className="break-inside-avoid">
             <p className="text-sm">
               {t.area} {t.metric}: {t.change! >= 0 ? "+" : ""}{(t.change! * 100).toFixed(1)}%（{t.current.month}）
             </p>
-            <SourceNote of={t.current.provenance} />
+            <SourceNote of={t.current.provenance} external />
           </div>
         ))}
 
@@ -156,7 +157,7 @@ export function ReportTab({ data, date }: TabProps) {
         {report.events.slice(0, 8).map((e, i) => (
           <div key={i} className="break-inside-avoid">
             <p className="text-sm">{e.start} {e.city} {e.name}</p>
-            <SourceNote of={e.provenance} />
+            <SourceNote of={e.provenance} external />
           </div>
         ))}
 
@@ -164,7 +165,9 @@ export function ReportTab({ data, date }: TabProps) {
           <>
             <h3 className="text-sm font-semibold mt-3">公開している導入事例</h3>
             {report.cases.slice(0, 5).map((c) => (
-              <p key={c.id} className="text-sm break-all"><ExternalLink href={c.url}>{c.title}</ExternalLink></p>
+              <p key={c.id} className="text-sm break-all">
+                {isInternalUrl(c.url) ? c.title : <ExternalLink href={c.url}>{c.title}</ExternalLink>}
+              </p>
             ))}
           </>
         )}
@@ -229,7 +232,7 @@ function EffectDetail({ row }: { row: EffectRow }) {
   return (
     <>
       <p className="text-sm">
-        目標 {row.goal.target === null ? "未設定" : `${row.goal.target.toLocaleString()}${row.unit}${row.goal.direction}`}
+        目標 {row.goal.target === null ? "未設定" : `${row.goal.target.toLocaleString()}${row.unit}${row.goal.direction ?? "（良い向きが不明）"}`}
         {" ／ "}実績 {value(row.actual)}
       </p>
       <p className="text-xs text-gray-700">
@@ -251,11 +254,12 @@ export function EffectTab({ data, date }: TabProps) {
       <div className="sm:max-w-md">{picker}</div>
       <p className="text-xs text-gray-500">
         地域との差は、地域全体の動きを引いた参考値です。差の理由は分からないため、導入の効果とは断定できません。
+        目標には単位の欄が無いため、実績の単位と同じ前提で比べています。
       </p>
       {rows.length === 0 && <Empty>この施設の目標の登録がありません。</Empty>}
-      {achievedStreaks(rows).filter((s) => s.months > 0).map((s) => (
-        <p key={s.metric} className="text-sm text-green-700">
-          ✓ {s.metric}: {s.latest} まで{s.months}か月続けて目標を達成
+      {achievedStreaks(rows, date).filter((s) => s.months > 0).map((s) => (
+        <p key={`${s.serviceId} ${s.metric}`} className="text-sm text-green-700">
+          ✓ {s.serviceId && `${services.get(s.serviceId) ?? s.serviceId}・`}{s.metric}: {s.latest} まで{s.months}か月続けて目標を達成
         </p>
       ))}
       <Paged
@@ -284,6 +288,7 @@ export function EffectTab({ data, date }: TabProps) {
 
 export function CandidateTab({ data, date }: TabProps) {
   const { candidates, noRegion } = caseCandidates(data, date);
+  const services = new Map(data.services.map((s) => [s.id, s.name]));
 
   return (
     <div className="space-y-3">
@@ -295,8 +300,11 @@ export function CandidateTab({ data, date }: TabProps) {
       <Paged
         items={candidates}
         render={({ facility, row }) => (
-          <Card key={`${facility.id} ${row.goal.metric}`}>
-            <p className="text-sm font-semibold">{facility.name} ・ {row.goal.metric}（{row.goal.month}）</p>
+          <Card key={`${facility.id} ${row.goal.serviceId} ${row.goal.metric}`}>
+            <p className="text-sm font-semibold">
+              {facility.name} ・ {row.goal.metric}（{row.goal.month}）
+              {row.goal.serviceId && <span className="text-xs text-gray-500 ml-2">{services.get(row.goal.serviceId) ?? row.goal.serviceId}</span>}
+            </p>
             <EffectDetail row={row} />
           </Card>
         )}

@@ -1,5 +1,6 @@
 // 求人から見る人手不足の手がかり（ADD-001）。求人の記録が無い施設は「不足なし」ではなく対象外
 import { addDays, daysBetween, isWithin } from "./dates";
+import { revisedBy } from "./records";
 import type { JobPosting } from "./types";
 
 export const LONG_RUNNING_DAYS = 60;
@@ -15,7 +16,7 @@ export interface HiringSignal {
 export function hiringSignals(jobs: JobPosting[], date: string): HiringSignal[] {
   const windowStart = addDays(date, -REPEAT_WINDOW_DAYS);
   const byFacility = new Map<string, JobPosting[]>();
-  for (const j of jobs) {
+  for (const j of revisedBy(jobs, (x) => [x.facilityId, x.job, x.start], date)) {
     // 開始日が無い求人は時期が分からないので数えない
     if (!j.start || j.start > date || (j.end && j.end < windowStart)) continue;
     byFacility.set(j.facilityId, [...(byFacility.get(j.facilityId) ?? []), j]);

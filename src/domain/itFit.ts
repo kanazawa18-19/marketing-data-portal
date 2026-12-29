@@ -1,5 +1,5 @@
 // 施設のIT構成と自社商材の相性（ADD-020）。満たす・満たさない・分からないの3つ
-import { latestBy } from "./records";
+import { isUnknown, latestBy } from "./records";
 import type { FitRule, ItItem, Service } from "./types";
 
 export type Fit = "満たす" | "満たさない" | "分からない";
@@ -37,7 +37,7 @@ export function itFit(input: {
   // サイトからの推定は、登録した記録が無いときだけ使う
   if (input.detectedEngines.length === 1) known.set("予約エンジン", input.detectedEngines[0]);
   for (const i of latestBy(input.items.filter((i) => i.facilityId === input.facilityId), (i) => [i.item], input.date)) {
-    if (i.value) known.set(i.item, i.value);
+    if (!isUnknown(i.value)) known.set(i.item, i.value);
   }
 
   return input.services.map((service) => {

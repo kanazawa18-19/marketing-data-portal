@@ -258,7 +258,7 @@ export interface Goal {
   metric: string;
   month: string;
   target: number | null;
-  direction: "以上" | "以下";
+  direction: "以上" | "以下" | null; // null は書き間違いで向きが分からない
 }
 
 export interface Actual extends Sourced {

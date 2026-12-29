@@ -5,13 +5,18 @@ import { upcomingEvents } from "./regionEvents";
 import { compareFacilities } from "./similarity";
 import type { PortalData, ProposalFigure } from "./types";
 
-/** 社外に出してよいのは、公開可と確認日の両方があるものだけ */
-export function isPublicCase(data: PortalData, caseId: string): boolean {
-  return data.casePublications.some((p) => p.caseId === caseId && p.publicOk && p.checkedOn !== "");
+/** 社外に出してよいのは、いちばん新しい確認が「公開可」の事例だけ */
+export function isPublicCase(data: PortalData, caseId: string, date: string): boolean {
+  const own = data.casePublications.filter((p) => p.caseId === caseId);
+  // 確認日の無い「不可」は前後が分からないので、公開しない側に倒す
+  if (own.some((p) => !p.publicOk && !p.checkedOn)) return false;
+  const latest = own.map((p) => p.checkedOn).sort().at(-1);
+  if (!latest || latest > date) return false;
+  return own.every((p) => p.checkedOn !== latest || p.publicOk);
 }
 
 /** 似た受注事例（ADD-075） */
-export function similarCases(data: PortalData, facilityId: string, serviceId: string) {
+export function similarCases(data: PortalData, facilityId: string, serviceId: string, date: string) {
   const target = data.facilities.find((f) => f.id === facilityId);
   if (!target) return [];
   return data.cases
@@ -21,7 +26,7 @@ export function similarCases(data: PortalData, facilityId: string, serviceId: st
       if (!base) return [];
       const similarity = compareFacilities(target, base);
       return similarity.same.length
-        ? [{ caseStudy, facility: base, similarity, isPublic: isPublicCase(data, caseStudy.id) }]
+        ? [{ caseStudy, facility: base, similarity, isPublic: isPublicCase(data, caseStudy.id, date) }]
         : [];
     })
     .sort((a, b) => b.similarity.same.length - a.similarity.same.length);
@@ -83,7 +88,7 @@ export function marketReport(data: PortalData, facilityId: string, date: string,
       ? upcomingEvents(data.regionEvents.filter(sourced), date, 180, facility.prefecture)
       : [],
     cases: data.cases
-      .filter((c) => c.url && isPublicCase(data, c.id))
+      .filter((c) => c.url && isPublicCase(data, c.id, date))
       .sort((a, b) => closeness(b.facilityId) - closeness(a.facilityId)),
   };
 }

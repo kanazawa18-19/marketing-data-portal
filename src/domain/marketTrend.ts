@@ -15,7 +15,9 @@ export interface Trend {
 export function yearOverYear(points: MarketPoint[], minSample: number, date: string): Trend[] {
   const series = new Map<string, MarketPoint[]>();
   // 取り直した月は新しい値を使う。基準日より後に取った値は使わない
-  for (const p of latestBy(points, (p) => [p.metric, p.areaKind, p.area, p.month], date)) {
+  // 当月は途中の数字なので、基準日の前の月までを比べる
+  const completed = points.filter((p) => p.month < date.slice(0, 7));
+  for (const p of latestBy(completed, (p) => [p.metric, p.areaKind, p.area, p.month], date)) {
     const key = JSON.stringify([p.metric, p.areaKind, p.area]);
     series.set(key, [...(series.get(key) ?? []), p]);
   }

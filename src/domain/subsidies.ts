@@ -2,6 +2,7 @@
 import { checkConditions, type ConditionResult } from "./conditions";
 import { daysBetween } from "./dates";
 import { statusAt } from "./facilityStatus";
+import { revisedBy } from "./records";
 import type { Deal, Facility, FacilityEvent, Subsidy } from "./types";
 
 export interface SubsidyCandidate {
@@ -26,7 +27,7 @@ export function subsidyViews(input: {
   const { date } = input;
   const open = input.facilities.filter((f) => statusAt(input.facilityEvents, f.id, date).state !== "閉館");
 
-  return input.subsidies
+  return revisedBy(input.subsidies, (s) => [s.id], date)
     .filter((s) => !s.deadline || s.deadline >= date)
     .map((subsidy) => {
       const candidates = open

@@ -4,6 +4,9 @@ import { addMonths } from "./reviews";
 import type { Facility, Goal, MarketPoint, PortalData } from "./types";
 
 export const MIN_REGION_SAMPLE = 30;
+const PREFECTURE_KINDS = ["県", "都道府県"];
+/** この月数より前の達成は「直近」と呼ばない */
+export const RECENT_MONTHS = 3;
 
 export interface EffectRow {
   goal: Goal;
@@ -22,9 +25,11 @@ const rate = (now: number | null, before: number | null) =>
 
 function regionRate(market: MarketPoint[], metric: string, area: string, month: string, date: string): number | null {
   const latest = latestBy(market, (p) => [p.metric, p.areaKind, p.area, p.month], date);
+  // 同じ地名でも区分が違えば別の数字なので、都道府県の集計だけを使う
   const find = (m: string) =>
     latest.find(
-      (p) => p.metric === metric && p.area === area && p.month === m && (p.sample ?? 0) >= MIN_REGION_SAMPLE
+      (p) => p.metric === metric && PREFECTURE_KINDS.includes(p.areaKind) && p.area === area && p.month === m &&
+        (p.sample ?? 0) >= MIN_REGION_SAMPLE
     );
   const now = find(month);
   const before = find(addMonths(month, -12));
@@ -54,7 +59,7 @@ export function effectRows(data: PortalData, facility: Facility, date: string): 
         unit: now?.unit ?? "",
         pending,
         achieved:
-          pending || actual === null || goal.target === null
+          pending || actual === null || goal.target === null || goal.direction === null
             ? null
             : goal.direction === "以上" ? actual >= goal.target : actual <= goal.target,
         lastYear,
@@ -65,16 +70,22 @@ export function effectRows(data: PortalData, facility: Facility, date: string): 
     });
 }
 
-/** 指標ごとの、直近の月から続けて達成した月数（ADD-109）。月が飛べば数え直す */
-export function achievedStreaks(rows: EffectRow[]) {
-  return Array.from(new Set(rows.map((r) => r.goal.metric)), (metric) => {
-    const list = rows.filter((r) => r.goal.metric === metric && !r.pending && r.actual !== null).reverse();
+/** 同じ指標でも商材が違えば別の目標として扱う */
+const goalKey = (goal: Goal) => JSON.stringify([goal.serviceId, goal.metric]);
+const isRecent = (month: string, date: string) => month >= addMonths(date.slice(0, 7), -RECENT_MONTHS);
+
+/** 商材・指標ごとの、直近の月から続けて達成した月数（ADD-109）。月が飛べば数え直す */
+export function achievedStreaks(rows: EffectRow[], date: string) {
+  return Array.from(new Set(rows.map((r) => goalKey(r.goal))), (key) => {
+    const list = rows.filter((r) => goalKey(r.goal) === key && !r.pending && r.actual !== null).reverse();
+    const latest = list[0]?.goal.month ?? "";
     let months = 0;
-    for (const r of list) {
-      if (!r.achieved || r.goal.month !== addMonths(list[0].goal.month, -months)) break;
+    for (const r of latest && isRecent(latest, date) ? list : []) {
+      if (!r.achieved || r.goal.month !== addMonths(latest, -months)) break;
       months += 1;
     }
-    return { metric, months, latest: list[0]?.goal.month ?? "" };
+    const [serviceId, metric] = JSON.parse(key) as string[];
+    return { serviceId, metric, months, latest };
   });
 }
 
@@ -84,10 +95,10 @@ export function caseCandidates(data: PortalData, date: string) {
   const candidates = data.facilities.flatMap((facility) => {
     const latest = new Map<string, EffectRow>();
     for (const r of effectRows(data, facility, date)) {
-      if (!r.pending && r.actual !== null) latest.set(r.goal.metric, r);
+      if (!r.pending && r.actual !== null) latest.set(goalKey(r.goal), r);
     }
     return Array.from(latest.values()).flatMap((row) => {
-      if (!row.achieved) return [];
+      if (!row.achieved || !isRecent(row.goal.month, date)) return [];
       if (row.gap === null) { noRegion += 1; return []; }
       const better = row.goal.direction === "以上" ? row.gap > 0 : row.gap < 0;
       return better ? [{ facility, row }] : [];

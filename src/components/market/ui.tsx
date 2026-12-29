@@ -3,7 +3,7 @@
 // 市場・施設の各タブで共通の表示部品
 import { useState, type ReactNode } from "react";
 import type { Provenance, Sourced } from "@/domain/provenance";
-import { weakestConfidence } from "@/domain/provenance";
+import { isInternalUrl, weakestConfidence } from "@/domain/provenance";
 import { filterFacilities } from "@/domain/search";
 import type { PortalData } from "@/domain/types";
 
@@ -27,12 +27,18 @@ export function ExternalLink({ href, children }: { href: string; children: React
 }
 
 /** 値の出典・取得日・確からしさ（ADD-164） */
-export function SourceNote({ of, label }: { of: Provenance; label?: string }) {
+export function SourceNote({ of, label, external }: { of: Provenance; label?: string; external?: boolean }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-500">
       {label && <span>{label}</span>}
       <span className={`px-1.5 py-0.5 rounded ${BADGE[of.confidence]}`}>{of.confidence}</span>
-      {of.sourceUrl ? <ExternalLink href={of.sourceUrl}>出典</ExternalLink> : <span>出典なし</span>}
+      {!of.sourceUrl ? (
+        <span>出典なし</span>
+      ) : external && isInternalUrl(of.sourceUrl) ? (
+        <span>出典: 社内資料</span>
+      ) : (
+        <ExternalLink href={of.sourceUrl}>出典</ExternalLink>
+      )}
       <span>{of.fetchedOn ? `${of.fetchedOn} 取得` : "取得日不明"}</span>
     </span>
   );

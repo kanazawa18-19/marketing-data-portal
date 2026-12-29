@@ -41,7 +41,7 @@ describe("提案の材料", () => {
   });
 
   it("確認日の無い事例は社外向けにしない", () => {
-    expect(similarCases(data, "F1", "S1").map((c) => c.isPublic)).toEqual([true, false]);
+    expect(similarCases(data, "F1", "S1", "2026-02-01").map((c) => c.isPublic)).toEqual([true, false]);
     expect(marketReport(data, "F1", "2026-02-01")?.cases.map((c) => c.id)).toEqual(["C1"]);
   });
   it("市場レポートの事例は、同じ地域・施設タイプに近いものから並べる", () => {
@@ -129,7 +129,7 @@ describe("契約後の効果", () => {
     expect(rows[0]).toMatchObject({ achieved: true, change: null, gap: null });
     expect(rows[1].change).toBeCloseTo(0.3);
     expect(rows[1].gap).toBeCloseTo(0.2);
-    expect(achievedStreaks(rows)).toEqual([{ metric: "架空指標", months: 2, latest: "2025-12" }]);
+    expect(achievedStreaks(rows, "2026-02-01")).toEqual([{ serviceId: "S1", metric: "架空指標", months: 2, latest: "2025-12" }]);
     expect(caseCandidates(data, "2026-02-01").candidates).toHaveLength(1);
   });
   it("基準日の月は集計中として判定せず、候補にしない", () => {
@@ -138,7 +138,7 @@ describe("契約後の効果", () => {
     const current = { ...data, actuals: data.actuals.map((a) => ({ ...a, provenance: early })) };
     const rows = effectRows(current, facility(), "2025-12-10");
     expect(rows[1]).toMatchObject({ pending: true, achieved: null, gap: null });
-    expect(achievedStreaks(rows)).toEqual([{ metric: "架空指標", months: 1, latest: "2025-11" }]);
+    expect(achievedStreaks(rows, "2025-12-10")).toEqual([{ serviceId: "S1", metric: "架空指標", months: 1, latest: "2025-11" }]);
     expect(caseCandidates(current, "2025-12-10").candidates).toEqual([]);
   });
   it("取り直した値を使い、基準日より後に取った値は使わない", () => {

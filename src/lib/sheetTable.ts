@@ -19,7 +19,9 @@ export function readTable(values: string[][] | null, required: readonly string[]
   const index = new Map(required.map((c) => [c, header.indexOf(c)]));
   const rows = values.slice(1).flatMap((cells, i) => {
     if (!cells.some((c) => String(c ?? "").trim())) return [];
-    return [{ line: i + 2, get: (column: string) => String(cells[index.get(column)!] ?? "").trim() }];
+    // 数式よけに収集が付けた ' が文字として残っていたら外す
+    const get = (column: string) => String(cells[index.get(column)!] ?? "").trim().replace(/^'(?=[=+\-@])/, "");
+    return [{ line: i + 2, get }];
   });
   return { state: "ok", rows };
 }

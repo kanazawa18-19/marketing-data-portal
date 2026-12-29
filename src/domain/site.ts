@@ -43,7 +43,7 @@ export interface SiteFindings {
 export function siteFindings(checks: SiteCheck[], rules: EngineRule[]): SiteFindings {
   const page =
     checks
-      .filter((c) => c.kind === "公式サイト" && entryState(c.result || "200") === "開けた")
+      .filter((c) => c.kind === "公式サイト" && entryState(c.result) === "開けた")
       // 手入力で何も読み取っていない行は、判定の材料にしない
       .filter((c) => c.viewport || c.links.length)
       .sort((a, b) => b.provenance.fetchedOn.localeCompare(a.provenance.fetchedOn))[0] ?? null;
@@ -54,6 +54,8 @@ export function siteFindings(checks: SiteCheck[], rules: EngineRule[]): SiteFind
   const improvements: string[] = [];
   const unknown: string[] = [];
   const engines = detectEngines(page.links, rules);
+  // 末尾の … は、収集でリンクを全部は残せなかった印（gas/site.gs）
+  const cut = page.links.includes("…");
 
   if (page.viewport === "無") improvements.push("スマホ向けの表示指定が見当たらない");
   else if (page.viewport !== "有") unknown.push("スマホ表示");
@@ -64,13 +66,14 @@ export function siteFindings(checks: SiteCheck[], rules: EngineRule[]): SiteFind
 
   if (!page.links.length) unknown.push("リンク（予約の入口・LINE）");
   else if (!engines.length && !page.links.some((l) => BOOKING_WORDS.test(l))) {
-    improvements.push("予約の入口のリンクが見当たらない");
+    if (cut) unknown.push("予約の入口（リンクが多く一部しか読めていない）");
+    else improvements.push("予約の入口のリンクが見当たらない");
   }
 
   const hasLine = page.links.some((l) => /\/\/([a-z0-9-]+\.)?(line\.me|lin\.ee)\//i.test(l));
   return {
     page,
-    line: hasLine ? "リンクあり" : page.links.length ? "公式サイトでは見当たらない" : "取れていない",
+    line: hasLine ? "リンクあり" : page.links.length && !cut ? "公式サイトでは見当たらない" : "取れていない",
     engines,
     improvements,
     unknown,

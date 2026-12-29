@@ -64,21 +64,21 @@ export function buildPortalData(values: Partial<Record<SheetName, string[][] | n
     siteChecks: read("サイト確認", (c) => ({
       facilityId: c.need("施設番号"), kind: c.oneOf("区分", PAGE_KINDS), url: safeUrl(c.need("URL")),
       result: c.text("結果"), title: c.text("ページ名"), viewport: c.text("スマホ指定"), languages: c.list("言語"),
-      links: c.text("リンク").split(/\s+/).filter(Boolean), phones: c.list("電話番号"), provenance: c.source(),
+      links: c.text("リンク").split(/\s+/).filter(Boolean), phones: c.list("電話番号"), provenance: c.recordSource(),
     })),
     listings: read("掲載情報", (c) => ({
       facilityId: c.need("施設番号"), media: c.oneOf("媒体", LISTING_MEDIA), name: c.text("施設名"),
-      phone: c.text("電話番号"), url: safeUrl(c.text("URL")), provenance: c.source(),
+      phone: c.text("電話番号"), url: safeUrl(c.text("URL")), provenance: c.recordSource(),
     })),
     engineRules: read("予約エンジン対応表", (c) => ({ name: c.need("予約エンジン名"), pattern: c.need("URLの特徴") })),
     competitors: read("競合施設", (c) => ({ facilityId: c.need("施設番号"), competitorId: c.need("競合施設番号") })),
     prices: read("料金記録", (c) => ({
       facilityId: c.need("施設番号"), channel: c.need("販売先"), stayDate: c.needDate("宿泊日"),
       guests: c.number("人数", 1), meal: c.text("食事"), cancel: c.text("取消条件"),
-      price: c.number("料金", 0), vacancy: c.text("空室"), provenance: c.source(),
+      price: c.number("料金", 0), vacancy: c.text("空室"), provenance: c.recordSource(),
     })),
     itItems: read("施設のIT", (c) => ({
-      facilityId: c.need("施設番号"), item: c.need("項目"), value: c.text("内容"), provenance: c.source(),
+      facilityId: c.need("施設番号"), item: c.need("項目"), value: c.text("内容"), provenance: c.recordSource(),
     })),
     fitRules: read("相性条件", (c) => ({
       serviceId: c.need("サービス番号"), item: c.need("項目"), mode: c.oneOf("判定", ["必要", "不可"] as const),
@@ -86,7 +86,7 @@ export function buildPortalData(values: Partial<Record<SheetName, string[][] | n
     })),
     reviewStats: read("口コミ集計", (c) => ({
       facilityId: c.need("施設番号"), media: c.need("媒体"), month: c.month("対象月"), count: c.number("件数", 0),
-      score: c.number("平均点", 0), foreign: c.number("外国語件数", 0), provenance: c.source(),
+      score: c.number("平均点", 0), foreign: c.number("外国語件数", 0), provenance: c.recordSource(),
     })),
     reviewPoints: read("口コミ要点", (c) => {
       const summary = c.text("要点");
@@ -94,7 +94,7 @@ export function buildPortalData(values: Partial<Record<SheetName, string[][] | n
       if (summary.length > 100) throw new Skip("要点が100文字を超える（本文は写さず短くまとめる）");
       return {
         facilityId: c.need("施設番号"), month: c.month("対象月"), category: c.need("分類"),
-        count: c.number("件数", 0), summary, provenance: c.source(),
+        count: c.number("件数", 0), summary, provenance: c.recordSource(),
       };
     }),
     complaintProducts: read("不満と商材", (c) => ({
@@ -104,7 +104,7 @@ export function buildPortalData(values: Partial<Record<SheetName, string[][] | n
       facilityId: c.need("施設番号"), date: c.needDate("診断日"), sheetUrl: safeUrl(c.need("診断シートURL")),
     })),
     casePublications: read("事例の公開", (c) => ({
-      caseId: c.need("事例番号"), publicOk: c.text("社外公開") === "可", checkedOn: c.date("確認日"),
+      caseId: c.need("事例番号"), publicOk: c.text("社外公開") === "可", checkedOn: c.softDate("確認日"),
     })),
     comparisons: read("競合比較", (c) => ({
       serviceId: c.need("サービス番号"), item: c.need("比較項目"), ours: c.text("自社の内容"),
@@ -118,12 +118,11 @@ export function buildPortalData(values: Partial<Record<SheetName, string[][] | n
     })),
     goals: read("目標", (c) => ({
       facilityId: c.need("施設番号"), serviceId: c.text("サービス番号"), metric: c.need("指標名"),
-      month: c.month("対象月"), target: c.number("目標値"),
-      direction: c.text("良い向き") === "以下" ? ("以下" as const) : ("以上" as const),
+      month: c.month("対象月"), target: c.number("目標値"), direction: c.direction("良い向き"),
     })),
     actuals: read("実績", (c) => ({
       facilityId: c.need("施設番号"), metric: c.need("指標名"), month: c.month("対象月"),
-      value: c.number("値"), unit: c.text("単位"), provenance: c.source(),
+      value: c.number("値"), unit: c.text("単位"), provenance: c.recordSource(),
     })),
     sources: read("収集許可", (c) => ({
       id: c.need("取得元番号"), name: c.need("取得元名"), url: safeUrl(c.text("URL")), purpose: c.text("目的"),
@@ -161,7 +160,7 @@ export function buildPortalData(values: Partial<Record<SheetName, string[][] | n
       if (!month) throw new Skip("対象月の形が違う（2026/01 の形）");
       return {
         metric: c.need("指標名"), areaKind: c.text("地域区分"), area: c.need("地域"), month,
-        value: c.number("値"), unit: c.text("単位"), sample: c.number("母数", 0), provenance: c.source(),
+        value: c.number("値"), unit: c.text("単位"), sample: c.number("母数", 0), provenance: c.recordSource(),
       };
     }),
     regionEvents: read("地域の出来事", (c) => ({
@@ -175,7 +174,7 @@ export function buildPortalData(values: Partial<Record<SheetName, string[][] | n
     subsidies: read("補助金", (c) => ({
       id: c.need("補助金番号"), name: c.need("名称"), deadline: c.date("締切日"), conditions: c.conditions(),
       serviceIds: c.list("対象サービス番号"), note: c.text("条件メモ"), provenance: c.source(),
-    }), (s) => s.id),
+    })),
     deals: read("案件", (c) => ({
       id: c.need("案件番号"), facilityId: c.need("施設番号"), serviceId: c.need("サービス番号"),
       state: c.text("状態"), crmUrl: safeUrl(c.text("CRM参照URL")), provenance: c.source(),
@@ -251,9 +250,25 @@ function cells(row: Row, note: (message: string) => void) {
       minRooms: limit("最小客室数"), maxRooms: limit("最大客室数"),
     };
   };
-  const source = () => {
-    const fetched = text("取得日");
-    return makeProvenance(text("出典URL"), parseDate(fetched) ?? "", text("確度"));
+  // 読めなくても行は残す（捨てると「公開不可」などの記録が消える）
+  const softDate = (column: string) => {
+    const v = text(column);
+    const d = v ? parseDate(v) : "";
+    if (d === null) note(`${column}の形が違うため、不明として扱っています`);
+    return d ?? "";
   };
-  return { text, need, date, needDate, month, number, list, oneOf, conditions, source };
+  const direction = (column: string) => {
+    const v = text(column);
+    if (!v || v === "以上") return "以上" as const;
+    if (v === "以下") return "以下" as const;
+    note(`${column}が 以上 / 以下 ではないため、達成を判定しません`);
+    return null;
+  };
+  const source = () => makeProvenance(text("出典URL"), softDate("取得日"), text("確度"));
+  // 何度も記録するシートは、取得日が無いと基準日の判定に使えない
+  const recordSource = () => {
+    if (!text("取得日")) note("取得日が空のため、この行は集計に使っていません");
+    return source();
+  };
+  return { text, need, date, needDate, month, number, list, oneOf, conditions, softDate, direction, source, recordSource };
 }

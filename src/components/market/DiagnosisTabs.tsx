@@ -8,7 +8,7 @@ import { itFit, type Fit } from "@/domain/itFit";
 import { compareListings } from "@/domain/listing";
 import { compareOtaSheets, parseOtaSheet, readability, spreadsheetId, summarize, type OtaSection } from "@/domain/otaSheet";
 import { channelGaps, competitorPrices, type PriceRow } from "@/domain/price";
-import { MIN_REVIEWS, complaints, foreignIncrease, scoreDecline, type ReviewJudgement } from "@/domain/reviews";
+import { MIN_REVIEWS, complaintCount, complaints, foreignIncrease, scoreDecline, type ReviewJudgement } from "@/domain/reviews";
 import { entryState, siteChecksAt, siteFindings } from "@/domain/site";
 import { useGoogleAuth } from "@/hooks/useGoogleAuth";
 import { fetchOtaRows } from "@/lib/portalSheets";
@@ -175,11 +175,15 @@ export function PriceTab({ data, date }: TabProps) {
       </p>
       <h2 className="text-sm font-semibold text-gray-900">公式サイトと予約サイト</h2>
       {gaps.incomplete > 0 && <p className="text-xs text-amber-700">条件が足りない{gaps.incomplete}件は比べていません</p>}
+      {gaps.unpaired > 0 && <p className="text-xs text-amber-700">比べる相手が無い{gaps.unpaired}件があります</p>}
       {gaps.rows.length === 0 && <Empty>比べられる料金が取れていません。</Empty>}
       <PriceList key={`g-${facility.id}`} rows={gaps.rows} names={names} />
       <h2 className="text-sm font-semibold text-gray-900">競合との比較</h2>
       {rivalIds.length === 0 && <Empty>競合施設の登録がありません。</Empty>}
       {rivalIds.length > 0 && rivals.rows.length === 0 && <Empty>同じ条件の料金が取れていません。</Empty>}
+      {rivalIds.length > 0 && rivals.unpaired > 0 && (
+        <p className="text-xs text-amber-700">比べる相手が無い{rivals.unpaired}件があります</p>
+      )}
       <PriceList key={`r-${facility.id}`} rows={rivals.rows} names={names} />
     </div>
   );
@@ -224,7 +228,7 @@ export function ReviewTab({ data, date }: TabProps) {
       {found.length === 0 && <Empty>不満の要点の登録がありません（不満が無いという意味ではありません）。</Empty>}
       {found.map((c) => (
         <Card key={c.category}>
-          <p className="text-sm font-semibold">{c.category} {c.count}件</p>
+          <p className="text-sm font-semibold">{c.category} {complaintCount(c)}</p>
           <Reasons items={c.summaries} />
           {c.products.map((p) => (
             <p key={p.serviceId} className="text-sm">
@@ -357,7 +361,8 @@ export function OtaTab({ data, date }: TabProps) {
     .filter((r) => r.facilityId === facility.id && r.date <= date)
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(-MAX_RUNS);
-  const key = JSON.stringify(targets);
+  // 別のアカウントで読んだ結果を出さない
+  const key = JSON.stringify([accessToken, targets]);
 
   const load = async () => {
     if (!accessToken) return;

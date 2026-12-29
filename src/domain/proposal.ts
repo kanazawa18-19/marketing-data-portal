@@ -66,7 +66,7 @@ export function marketReport(data: PortalData, facilityId: string, date: string,
   return {
     name: facility.name,
     area: `${facility.prefecture}${facility.city}`,
-    trends: yearOverYear(points, minSample).filter((t) => t.change !== null),
+    trends: yearOverYear(points, minSample, date).filter((t) => t.change !== null),
     events: facility.prefecture
       ? upcomingEvents(data.regionEvents.filter(sourced), date, 180, facility.prefecture)
       : [],

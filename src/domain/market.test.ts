@@ -39,7 +39,7 @@ describe("前年同月比", () => {
     metric: "架空指標", areaKind: "都道府県", area: "長野県", month, value, unit: "件", sample, provenance: source,
   });
   it("前年同月と比べる", () => {
-    const [t] = yearOverYear([point("2025-03", 100), point("2026-02", 999), point("2026-03", 120)], 30);
+    const [t] = yearOverYear([point("2025-03", 100), point("2026-02", 999), point("2026-03", 120)], 30, "2026-04-01");
     expect(t.change).toBeCloseTo(0.2);
   });
   it.each([
@@ -49,7 +49,7 @@ describe("前年同月比", () => {
     ["前年が0", [point("2025-03", 0), point("2026-03", 120)]],
     ["値が無い", [point("2025-03", 100), point("2026-03", null)]],
   ])("%s ときは比べず、理由を返す", (_, points) => {
-    const [t] = yearOverYear(points, 30);
+    const [t] = yearOverYear(points, 30, "2026-04-01");
     expect(t.change).toBeNull();
     expect(t.excluded.length).toBeGreaterThan(0);
   });

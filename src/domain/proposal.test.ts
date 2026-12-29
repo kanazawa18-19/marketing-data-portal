@@ -112,6 +112,17 @@ describe("契約後の効果", () => {
     expect(achievedStreaks(rows)).toEqual([{ metric: "架空指標", months: 2, latest: "2025-12" }]);
     expect(caseCandidates(data, "2026-02-01").candidates).toHaveLength(1);
   });
+  it("基準日の月は集計中として判定せず、候補にしない", () => {
+    const rows = effectRows(data, facility(), "2025-12-10");
+    expect(rows[1]).toMatchObject({ pending: true, achieved: null, gap: null });
+    expect(achievedStreaks(rows)).toEqual([{ metric: "架空指標", months: 1, latest: "2025-11" }]);
+    expect(caseCandidates(data, "2025-12-10").candidates).toEqual([]);
+  });
+  it("取り直した値を使い、基準日より後に取った値は使わない", () => {
+    const later = (fetchedOn: string, value: number) => ({ ...region("2025-12", value), provenance: { ...source, fetchedOn } });
+    const retaken = { ...data, market: [...data.market, later("2026-01-20", 120), later("2026-03-01", 500)] };
+    expect(effectRows(retaken, facility(), "2026-02-01")[1].regionChange).toBeCloseTo(0.2);
+  });
   it("地域の数字が無ければ候補にせず、件数で知らせる", () => {
     expect(caseCandidates({ ...data, market: [] }, "2026-02-01")).toEqual({ candidates: [], noRegion: 1 });
   });

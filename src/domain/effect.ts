@@ -9,6 +9,7 @@ export interface EffectRow {
   goal: Goal;
   actual: number | null;
   unit: string;
+  pending: boolean; // 基準日の月はまだ集計中
   achieved: boolean | null; // null は判定できない
   lastYear: number | null;
   change: number | null; // 前年同月比（0.1 = +10%）
@@ -19,9 +20,10 @@ export interface EffectRow {
 const rate = (now: number | null, before: number | null) =>
   now === null || before === null || before === 0 ? null : (now - before) / Math.abs(before);
 
-function regionRate(market: MarketPoint[], metric: string, area: string, month: string): number | null {
+function regionRate(market: MarketPoint[], metric: string, area: string, month: string, date: string): number | null {
+  const latest = latestBy(market, (p) => [p.metric, p.areaKind, p.area, p.month], date);
   const find = (m: string) =>
-    market.find(
+    latest.find(
       (p) => p.metric === metric && p.area === area && p.month === m && (p.sample ?? 0) >= MIN_REGION_SAMPLE
     );
   const now = find(month);
@@ -40,16 +42,19 @@ export function effectRows(data: PortalData, facility: Facility, date: string): 
       const before = find(addMonths(goal.month, -12));
       const actual = now?.value ?? null;
       const lastYear = before && now && before.unit === now.unit ? before.value : null;
-      const change = rate(actual, lastYear);
-      const regionChange = facility.prefecture
-        ? regionRate(data.market, goal.metric, facility.prefecture, goal.month)
+      // 途中の月は、達成の判定も前年との比較もしない
+      const pending = goal.month >= date.slice(0, 7);
+      const change = pending ? null : rate(actual, lastYear);
+      const regionChange = !pending && facility.prefecture
+        ? regionRate(data.market, goal.metric, facility.prefecture, goal.month, date)
         : null;
       return {
         goal,
         actual,
         unit: now?.unit ?? "",
+        pending,
         achieved:
-          actual === null || goal.target === null
+          pending || actual === null || goal.target === null
             ? null
             : goal.direction === "以上" ? actual >= goal.target : actual <= goal.target,
         lastYear,
@@ -63,7 +68,7 @@ export function effectRows(data: PortalData, facility: Facility, date: string): 
 /** 指標ごとの、直近の月から続けて達成した月数（ADD-109）。月が飛べば数え直す */
 export function achievedStreaks(rows: EffectRow[]) {
   return Array.from(new Set(rows.map((r) => r.goal.metric)), (metric) => {
-    const list = rows.filter((r) => r.goal.metric === metric && r.actual !== null).reverse();
+    const list = rows.filter((r) => r.goal.metric === metric && !r.pending && r.actual !== null).reverse();
     let months = 0;
     for (const r of list) {
       if (!r.achieved || r.goal.month !== addMonths(list[0].goal.month, -months)) break;
@@ -79,7 +84,7 @@ export function caseCandidates(data: PortalData, date: string) {
   const candidates = data.facilities.flatMap((facility) => {
     const latest = new Map<string, EffectRow>();
     for (const r of effectRows(data, facility, date)) {
-      if (r.actual !== null) latest.set(r.goal.metric, r);
+      if (!r.pending && r.actual !== null) latest.set(r.goal.metric, r);
     }
     return Array.from(latest.values()).flatMap((row) => {
       if (!row.achieved) return [];

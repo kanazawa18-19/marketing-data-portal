@@ -262,7 +262,7 @@ export function EffectTab({ data, date }: TabProps) {
           <Card key={i}>
             <p className="text-sm font-semibold">
               <span className={`text-xs px-1.5 py-0.5 rounded mr-2 ${r.achieved ? "bg-green-50 text-green-700" : "bg-gray-100 text-gray-700"}`}>
-                {r.achieved === null ? "判定できない" : r.achieved ? "✓ 達成" : "未達成"}
+                {r.pending ? "集計中" : r.achieved === null ? "判定できない" : r.achieved ? "✓ 達成" : "未達成"}
               </span>
               {r.goal.month} {r.goal.metric}
               {r.goal.serviceId && <span className="text-xs text-gray-500 ml-2">{services.get(r.goal.serviceId) ?? r.goal.serviceId}</span>}

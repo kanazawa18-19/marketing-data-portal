@@ -1,4 +1,5 @@
 // 市場の変化（ADD-004）。地域の集計値の前年同月比で、個別の施設の実績ではない
+import { latestBy } from "./records";
 import type { MarketPoint } from "./types";
 
 export interface Trend {
@@ -11,9 +12,10 @@ export interface Trend {
   excluded: string[]; // 比べない理由。空でなければ change は null
 }
 
-export function yearOverYear(points: MarketPoint[], minSample: number): Trend[] {
+export function yearOverYear(points: MarketPoint[], minSample: number, date: string): Trend[] {
   const series = new Map<string, MarketPoint[]>();
-  for (const p of points) {
+  // 取り直した月は新しい値を使う。基準日より後に取った値は使わない
+  for (const p of latestBy(points, (p) => [p.metric, p.areaKind, p.area, p.month], date)) {
     const key = JSON.stringify([p.metric, p.areaKind, p.area]);
     series.set(key, [...(series.get(key) ?? []), p]);
   }

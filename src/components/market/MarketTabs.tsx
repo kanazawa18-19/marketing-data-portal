@@ -58,9 +58,9 @@ export function PenetrationTab({ data, date }: TabProps) {
   );
 }
 
-export function TrendTab({ data }: TabProps) {
+export function TrendTab({ data, date }: TabProps) {
   const [min, setMin] = useState("30");
-  const trends = yearOverYear(data.market, Number(min) || 0);
+  const trends = yearOverYear(data.market, Number(min) || 0, date);
   const compared = trends.filter((t) => t.change !== null);
   const skipped = trends.filter((t) => t.change === null);
 

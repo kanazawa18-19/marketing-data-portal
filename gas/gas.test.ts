@@ -37,7 +37,12 @@ describe("シート定義", () => {
         }),
       };
     };
-    load({ SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: sheet }) } }).setupSheets();
+    const lock = { waitLock: vi.fn(), releaseLock: vi.fn() };
+    const SpreadsheetApp = { getActiveSpreadsheet: () => ({ getSheetByName: sheet }), flush: () => {} };
+    load({ SpreadsheetApp, LockService: { getScriptLock: () => lock } }).setupSheets();
+    // 二重実行で見出しが二重にならないよう、ロックを取ってから書く
+    expect(lock.waitLock).toHaveBeenCalled();
+    expect(lock.releaseLock).toHaveBeenCalled();
     expect(written).toEqual([["組織", 1, 3, ["組織名", "種別", "出典URL", "取得日", "確度"]]]);
   });
 });
@@ -90,7 +95,7 @@ describe("追記する行", () => {
       ]
     );
     expect(rows).toEqual([
-      ["架空指標", "県", "長野県", "2026/02", "'=1+1", "", "", "https://example.com/a.csv", "2026-01-10", "推定"],
+      ["架空指標", "県", "長野県", "2026-02", "'=1+1", "", "", "https://example.com/a.csv", "2026-01-10", "推定"],
     ]);
   });
   it("CSVに見分ける列が無ければ何も書かない", () => {

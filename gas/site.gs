@@ -8,7 +8,8 @@ const MAX_REDIRECTS = 3;
 const MAX_LINKS_LENGTH = 40000; // セルの上限（5万字）より手前で切る
 
 function hostOf(url) {
-  const m = String(url).match(/^https:\/\/([^\/?#:@\s]+)(?::\d+)?(?:[\/?#]\S*)?$/i);
+  // ユーザー名・ポート付きや、ホスト名として読めないものは空（＝読まない）
+  const m = String(url).match(/^https:\/\/([a-z0-9\-]+(?:\.[a-z0-9\-]+)+)(?:[\/?#][^\s\\]*)?$/i);
   return m ? m[1].toLowerCase() : "";
 }
 
@@ -53,9 +54,13 @@ function pageFacts(html, url) {
   });
   const title = source.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
   let joined = "";
+  let cut = false;
   Object.keys(links).forEach(function (link) {
     if (joined.length + link.length < MAX_LINKS_LENGTH) joined += (joined ? " " : "") + link;
+    else cut = true;
   });
+  // 末尾の … は「全部は残せていない」の印（site.ts が読む）
+  if (cut) joined += " …";
   return {
     ページ名: title ? title[1].replace(/\s+/g, " ").trim().slice(0, 200) : "",
     スマホ指定: viewport,
@@ -79,12 +84,17 @@ function fetchPage_(url) {
     if (code >= 300 && code < 400) {
       const headers = response.getHeaders();
       const next = absoluteUrl(headers["Location"] || headers["location"] || "", current);
-      if (hostOf(next) !== hostOf(url)) return { 結果: String(code) };
+      if (!hostOf(next) || hostOf(next) !== hostOf(url)) return { 結果: String(code) };
       current = next;
       continue;
     }
     if (code !== 200) return { 結果: String(code) };
-    const facts = pageFacts(response.getContentText(), current);
+    const headers = response.getHeaders();
+    const type = String(headers["Content-Type"] || headers["content-type"] || "");
+    const body = response.getContentText();
+    // HTML でなければ開けたことだけを残し、中身は判定しない
+    if (type ? !/html/i.test(type) : !/<html[\s>]/i.test(body)) return { 結果: "200" };
+    const facts = pageFacts(body, current);
     facts["結果"] = "200";
     return facts;
   }
@@ -105,12 +115,22 @@ function collectSites_(book, source, today) {
       header.forEach((h, c) => (page[h] = String(row[c]).trim()));
       return page;
     })
-    .filter((p) => p["取得元番号"] === source["取得元番号"] && p["施設番号"] && p["区分"] && hostOf(p["URL"]) === host)
-    .slice(0, MAX_PAGES_PER_RUN);
+    .filter((p) => p["取得元番号"] === source["取得元番号"] && p["施設番号"] && p["区分"] && host && hostOf(p["URL"]) === host);
   if (!pages.length) return 0;
 
-  const outHeader = out.getDataRange().getDisplayValues()[0].map((h) => h.trim());
-  const rows = pages.map(function (page) {
+  const outValues = out.getDataRange().getDisplayValues();
+  const outHeader = outValues[0].map((h) => h.trim());
+  const keyOf = (get) => JSON.stringify(["施設番号", "区分", "URL"].map((c) => comparable(get(c))));
+  const checked = {};
+  outValues.slice(1).forEach(function (row) {
+    const key = keyOf((c) => row[outHeader.indexOf(c)]);
+    const day = toDay(row[outHeader.indexOf("取得日")]);
+    if (!checked[key] || day > checked[key]) checked[key] = day;
+  });
+  // 未確認・確認が古いものから読み、1回の上限を超えても順番に回るようにする
+  const lastDay = (p) => checked[keyOf((c) => p[c])] || "";
+  pages.sort((a, b) => lastDay(a).localeCompare(lastDay(b)));
+  const rows = pages.slice(0, MAX_PAGES_PER_RUN).map(function (page) {
     const record = fetchPage_(page["URL"]);
     ["施設番号", "区分", "URL"].forEach((c) => (record[c] = page[c]));
     record["出典URL"] = page["URL"];

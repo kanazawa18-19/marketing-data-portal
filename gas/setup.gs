@@ -38,6 +38,18 @@ const SHEETS = {
 };
 
 function setupSheets() {
+  // 二重に実行すると見出しが二重になるので、1つずつ動かす
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    addHeaders_();
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function addHeaders_() {
   const book = SpreadsheetApp.getActiveSpreadsheet();
   Object.keys(SHEETS).forEach(function (name) {
     const sheet = book.getSheetByName(name) || book.insertSheet(name);

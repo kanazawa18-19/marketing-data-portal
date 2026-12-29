@@ -60,7 +60,7 @@ export function HealthTab({ data, date }: TabProps) {
             {item.records.length > 0 && <SourceList items={item.records} />}
             {item.tab !== "health" && (
               <p className="text-xs mt-1">
-                <Link href={`/diagnosis/?tab=${item.tab}`} className="text-indigo-600 underline underline-offset-2">
+                <Link href={`/diagnosis/?tab=${item.tab}`} className="inline-flex items-center min-h-11 text-indigo-600 underline underline-offset-2">
                   くわしく見る →
                 </Link>
               </p>

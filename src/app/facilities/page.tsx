@@ -5,24 +5,27 @@ import { useRouter } from "next/navigation";
 import { useGoogleAuth } from "@/hooks/useGoogleAuth";
 import Navigation from "@/components/Navigation";
 import FacilityCard from "@/components/FacilityCard";
+import LoadError from "@/components/LoadError";
 import { listFacilityFolders, type DriveFolder } from "@/lib/driveClient";
 
 export default function FacilitiesPage() {
-  const { accessToken, ready } = useGoogleAuth();
+  const { accessToken, ready, signIn } = useGoogleAuth();
   const router = useRouter();
   const [facilities, setFacilities] = useState<DriveFolder[]>([]);
   const [filtered, setFiltered] = useState<DriveFolder[]>([]);
   const [query, setQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!ready) return;
     if (!accessToken) { router.push("/"); return; }
     listFacilityFolders(accessToken)
-      .then((data) => { setFacilities(data); setFiltered(data); })
-      .catch(console.error)
+      .then((data) => { setFacilities(data); setFiltered(data); setError(""); })
+      .catch((e) => setError(e.message))
       .finally(() => setIsLoading(false));
-  }, [accessToken, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [accessToken, ready, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!query.trim()) { setFiltered(facilities); return; }
@@ -34,7 +37,7 @@ export default function FacilitiesPage() {
       <Navigation />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-6">
-          <h1 className="text-xl font-bold text-gray-900 mb-1">施設一覧</h1>
+          <h1 className="text-xl font-bold text-gray-900 mb-1">施設の資料フォルダ</h1>
           <p className="text-sm text-gray-500">各施設のフォルダをクリックして資料を確認できます。</p>
         </div>
         <div className="mb-6">
@@ -65,6 +68,16 @@ export default function FacilitiesPage() {
               </div>
             ))}
           </div>
+        ) : error ? (
+          <LoadError
+            message={
+              error.endsWith("401")
+                ? "ログインの期限が切れました。ログインし直してください。"
+                : "施設のフォルダを読み込めませんでした。"
+            }
+            onRetry={() => { setError(""); setIsLoading(true); setAttempt((n) => n + 1); }}
+            onSignIn={error.endsWith("401") ? signIn : undefined}
+          />
         ) : filtered.length === 0 ? (
           <p className="text-sm text-gray-400 py-8 text-center">
             {query ? `「${query}」に一致する施設が見つかりません。` : "施設データがありません。"}

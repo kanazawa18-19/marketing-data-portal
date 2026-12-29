@@ -40,11 +40,11 @@ function FacilityContent() {
       <Navigation />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-6">
-          <Link href="/facilities" className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 mb-4 transition-colors">
+          <Link href="/facilities" className="inline-flex items-center gap-1 min-h-11 text-sm text-gray-500 hover:text-gray-700 mb-4 transition-colors">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
             </svg>
-            施設一覧に戻る
+            施設の資料フォルダに戻る
           </Link>
           <h1 className="text-xl font-bold text-gray-900 mb-1 flex items-center gap-2">
             <span className="text-2xl">🏨</span>

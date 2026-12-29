@@ -5,12 +5,15 @@ import { SHEET_NAMES, type SheetName } from "./sheetSchema";
 const API = "https://sheets.googleapis.com/v4/spreadsheets/";
 const BASE = `${API}${process.env.NEXT_PUBLIC_SPREADSHEET_ID}`;
 
+export const SPREADSHEET_URL = `https://docs.google.com/spreadsheets/d/${process.env.NEXT_PUBLIC_SPREADSHEET_ID}/edit`;
+export const LOGIN_EXPIRED = "ログインの期限が切れました。ログインし直してください。";
+
 async function get(token: string, path: string, base = BASE) {
   const res = await fetch(`${base}${path}`, { headers: { Authorization: `Bearer ${token}` } });
   if (!res.ok) {
     throw new Error(
       res.status === 401
-        ? "ログインの期限が切れました。ログインし直してください。"
+        ? LOGIN_EXPIRED
         : `スプレッドシートを読めませんでした（${res.status}）`
     );
   }

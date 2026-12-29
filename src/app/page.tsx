@@ -116,7 +116,7 @@ export default function HomePage() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0" />
                 </svg>
                 {searchQuery && (
-                  <button onClick={() => setSearchQuery("")} className="absolute right-3 top-3 text-gray-400 hover:text-gray-600 text-lg leading-none">✕</button>
+                  <button onClick={() => setSearchQuery("")} aria-label="検索を消す" className="absolute right-0 top-0 h-full w-11 text-gray-400 hover:text-gray-600 text-lg leading-none">✕</button>
                 )}
               </div>
             </div>
@@ -149,7 +149,7 @@ export default function HomePage() {
           <>
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-sm font-semibold text-gray-700">
-                施設一覧
+                施設の資料フォルダ
                 {facilities.length > 0 && (
                   <span className="ml-2 text-gray-400 font-normal">({facilities.length}件)</span>
                 )}

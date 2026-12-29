@@ -6,7 +6,7 @@ import { useGoogleAuth } from "@/hooks/useGoogleAuth";
 
 const MENU = [
   { href: "/", label: "ホーム" },
-  { href: "/facilities", label: "施設一覧" },
+  { href: "/facilities", label: "施設の資料フォルダ" },
   { href: "/timeline", label: "施策タイムライン" },
   { href: "/market", label: "市場・施設" },
   { href: "/diagnosis", label: "施設の診断" },
@@ -21,9 +21,9 @@ export default function Navigation() {
     <Link
       key={href}
       href={href}
-      className={`shrink-0 text-sm font-medium transition-colors ${
+      className={`inline-flex items-center min-h-11 text-sm font-medium transition-colors ${
         (href === "/" ? pathname === "/" : pathname.startsWith(href))
-          ? "text-indigo-600 border-b-2 border-indigo-600 pb-1"
+          ? "text-indigo-600 border-b-2 border-indigo-600"
           : "text-gray-500 hover:text-gray-900"
       }`}
     >
@@ -32,11 +32,11 @@ export default function Navigation() {
   ));
 
   return (
-    <nav className="bg-white border-b border-gray-200 sticky top-0 z-50 print:hidden">
+    <nav className="bg-white border-b border-gray-200 lg:sticky lg:top-0 z-50 print:hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16 items-center">
           <div className="flex items-center gap-8">
-            <Link href="/" className="flex items-center gap-2">
+            <Link href="/" className="flex items-center gap-2 min-h-11">
               <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center">
                 <span className="text-white text-sm font-bold">M</span>
               </div>
@@ -61,7 +61,7 @@ export default function Navigation() {
                 </span>
                 <button
                   onClick={signOut}
-                  className="text-sm text-gray-500 hover:text-gray-700 transition-colors"
+                  className="shrink-0 whitespace-nowrap px-2 text-sm text-gray-500 hover:text-gray-700 transition-colors"
                 >
                   ログアウト
                 </button>
@@ -76,7 +76,7 @@ export default function Navigation() {
             )}
           </div>
         </div>
-        {accessToken && <div className="flex lg:hidden items-center gap-5 overflow-x-auto pb-2">{links}</div>}
+        {accessToken && <div className="flex lg:hidden flex-wrap items-center gap-x-5 pb-2">{links}</div>}
       </div>
     </nav>
   );

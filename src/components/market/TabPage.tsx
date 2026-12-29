@@ -5,11 +5,12 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import Navigation from "@/components/Navigation";
 import type { Tab } from "@/components/market/tabs";
-import { Card, Input } from "@/components/market/ui";
+import LoadError from "@/components/LoadError";
+import { Card, ExternalLink, Input, Select } from "@/components/market/ui";
 import { todayJst } from "@/domain/dates";
 import { useGoogleAuth } from "@/hooks/useGoogleAuth";
 import type { LoadedData, SheetProblem } from "@/lib/portalData";
-import { fetchPortalData } from "@/lib/portalSheets";
+import { LOGIN_EXPIRED, SPREADSHEET_URL, fetchPortalData } from "@/lib/portalSheets";
 
 function Problem({ problem }: { problem: SheetProblem }) {
   return (
@@ -21,20 +22,23 @@ function Problem({ problem }: { problem: SheetProblem }) {
 }
 
 function TabContent({ title, path, tabs }: Props) {
-  const { accessToken, ready } = useGoogleAuth();
+  const { accessToken, ready, signIn } = useGoogleAuth();
   const router = useRouter();
   const tabId = useSearchParams().get("tab");
   const [loaded, setLoaded] = useState<LoadedData | null>(null);
   const [error, setError] = useState("");
   const [date, setDate] = useState("");
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!ready) return;
     if (!accessToken) { router.push("/"); return; }
     fetchPortalData(accessToken)
-      .then(setLoaded)
+      .then((result) => { setLoaded(result); setError(""); })
       .catch((e) => setError(e.message));
-  }, [accessToken, ready, router]);
+  }, [accessToken, ready, router, attempt]);
+
+  const retry = () => { setError(""); setLoaded(null); setAttempt((n) => n + 1); };
 
   const tab = tabs.find((t) => t.id === tabId) ?? tabs[0];
   const baseDate = date || todayJst();
@@ -52,13 +56,21 @@ function TabContent({ title, path, tabs }: Props) {
         </div>
       </div>
 
-      <div className="flex gap-2 overflow-x-auto pb-1 print:hidden">
+      <div className="md:hidden print:hidden">
+        <Select
+          label="表示する内容"
+          value={tab.id}
+          onChange={(id) => router.push(`${path}?tab=${id}`)}
+          options={tabs.map((t) => ({ value: t.id, label: t.label }))}
+        />
+      </div>
+      <div className="hidden md:flex flex-wrap gap-2 print:hidden">
         {tabs.map((t) => (
           <Link
             key={t.id}
             href={`${path}?tab=${t.id}`}
             aria-current={t.id === tab.id ? "page" : undefined}
-            className={`shrink-0 px-3 py-2 rounded-lg text-xs font-medium ${
+            className={`inline-flex items-center min-h-11 px-3 rounded-lg text-xs font-medium ${
               t.id === tab.id ? "bg-indigo-600 text-white" : "bg-white text-gray-600 border border-gray-200 hover:border-gray-300"
             }`}
           >
@@ -68,7 +80,7 @@ function TabContent({ title, path, tabs }: Props) {
       </div>
 
       {error ? (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-sm text-red-700">{error}</div>
+        <LoadError message={error} onRetry={retry} onSignIn={error === LOGIN_EXPIRED ? signIn : undefined} />
       ) : !loaded ? (
         <div className="flex items-center gap-2 text-sm text-gray-500 py-12 justify-center">
           <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-indigo-400" />
@@ -80,6 +92,8 @@ function TabContent({ title, path, tabs }: Props) {
           <ul className="list-disc pl-5 text-sm">
             {[...blocking, ...partial].map((p) => <Problem key={p.sheet} problem={p} />)}
           </ul>
+          <p className="text-sm mt-2">始め方: スプレッドシートの Apps Script で setupSheets を1回実行します。</p>
+          <p className="text-sm"><ExternalLink href={SPREADSHEET_URL}>スプレッドシートを開く</ExternalLink></p>
         </Card>
       ) : (
         <>

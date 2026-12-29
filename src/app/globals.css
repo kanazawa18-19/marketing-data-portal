@@ -24,3 +24,15 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* 指で押せる高さをそろえる */
+@layer base {
+  button,
+  select,
+  input:not([type="checkbox"]) {
+    min-height: 2.75rem;
+  }
+  summary {
+    padding-block: 0.875rem;
+  }
+}

@@ -81,7 +81,7 @@ const FIELD = "text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white text
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label className="flex flex-col gap-1 text-xs text-gray-600">
+    <label className="flex flex-col gap-1 text-xs text-gray-600 min-w-0">
       {label}
       {children}
     </label>

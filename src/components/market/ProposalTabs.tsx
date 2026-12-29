@@ -194,7 +194,7 @@ export function RoiTab() {
         {ROI_FIELDS.map(({ key, label }) => (
           <div key={key} className="space-y-1">
             <Input label={label} type="number" value={values[key] ?? ""} onChange={(v) => setValues({ ...values, [key]: v })} />
-            <label className="flex items-center gap-2 text-xs text-gray-600 py-1">
+            <label className="flex items-center gap-2 min-h-11 text-xs text-gray-600">
               <input type="checkbox" checked={measured[key] ?? false}
                 onChange={(e) => setMeasured({ ...measured, [key]: e.target.checked })} />
               実測の値（外すと仮定）

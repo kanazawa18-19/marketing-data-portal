@@ -53,8 +53,10 @@ export function useGoogleAuth() {
   // Load GSI script
   useEffect(() => {
     if (typeof window === "undefined") return;
-    if (document.getElementById("gsi-script")) {
-      setScriptReady(true);
+    const existing = document.getElementById("gsi-script");
+    if (existing) {
+      if (window.google) setScriptReady(true);
+      else existing.addEventListener("load", () => setScriptReady(true), { once: true });
       return;
     }
     const script = document.createElement("script");

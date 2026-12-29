@@ -2,6 +2,7 @@
 
 // 施設のタブ: 検索・開業と改装・閉館と休館・営業地図・似た施設・事例に似た施設
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { coverage } from "@/domain/coverageMap";
 import { currentEvents, statusAt } from "@/domain/facilityStatus";
 import { upcomingOpenings } from "@/domain/openings";
@@ -16,7 +17,9 @@ import {
 } from "./ui";
 
 export function SearchTab({ data, date }: TabProps) {
-  const [query, setQuery] = useState<SearchQuery>(EMPTY_QUERY);
+  // CRMの取引先から開いたときは、URLの施設番号で絞り込んでおく。
+  const facility = useSearchParams().get("facility") ?? "";
+  const [query, setQuery] = useState<SearchQuery>({ ...EMPTY_QUERY, keyword: facility });
   const set = <K extends keyof SearchQuery>(key: K) => (value: SearchQuery[K]) => setQuery((q) => ({ ...q, [key]: value }));
   const setRooms = (key: "minRooms" | "maxRooms") => (v: string) => set(key)(v === "" ? null : Number(v));
   const { results, unknownRooms } = searchFacilities(data, query, date);

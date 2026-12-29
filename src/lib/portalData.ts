@@ -2,7 +2,7 @@
 import { parseDate, parseMonth } from "@/domain/dates";
 import { makeProvenance, safeUrl } from "@/domain/provenance";
 import {
-  ADOPTION_STATES, EVENT_KINDS, ROLES,
+  ADOPTION_STATES, EVENT_KINDS, LISTING_MEDIA, PAGE_KINDS, ROLES,
   type Conditions, type PortalData,
 } from "@/domain/types";
 import { SHEETS, SHEET_NAMES, type SheetName } from "./sheetSchema";
@@ -61,6 +61,70 @@ export function buildPortalData(values: Partial<Record<SheetName, string[][] | n
   }
 
   const data: PortalData = {
+    siteChecks: read("サイト確認", (c) => ({
+      facilityId: c.need("施設番号"), kind: c.oneOf("区分", PAGE_KINDS), url: safeUrl(c.need("URL")),
+      result: c.text("結果"), title: c.text("ページ名"), viewport: c.text("スマホ指定"), languages: c.list("言語"),
+      links: c.text("リンク").split(/\s+/).filter(Boolean), phones: c.list("電話番号"), provenance: c.source(),
+    })),
+    listings: read("掲載情報", (c) => ({
+      facilityId: c.need("施設番号"), media: c.oneOf("媒体", LISTING_MEDIA), name: c.text("施設名"),
+      phone: c.text("電話番号"), url: safeUrl(c.text("URL")), provenance: c.source(),
+    })),
+    engineRules: read("予約エンジン対応表", (c) => ({ name: c.need("予約エンジン名"), pattern: c.need("URLの特徴") })),
+    competitors: read("競合施設", (c) => ({ facilityId: c.need("施設番号"), competitorId: c.need("競合施設番号") })),
+    prices: read("料金記録", (c) => ({
+      facilityId: c.need("施設番号"), channel: c.need("販売先"), stayDate: c.needDate("宿泊日"),
+      guests: c.number("人数", 1), meal: c.text("食事"), cancel: c.text("取消条件"),
+      price: c.number("料金", 0), vacancy: c.text("空室"), provenance: c.source(),
+    })),
+    itItems: read("施設のIT", (c) => ({
+      facilityId: c.need("施設番号"), item: c.need("項目"), value: c.text("内容"), provenance: c.source(),
+    })),
+    fitRules: read("相性条件", (c) => ({
+      serviceId: c.need("サービス番号"), item: c.need("項目"), mode: c.oneOf("判定", ["必要", "不可"] as const),
+      values: c.list("値"),
+    })),
+    reviewStats: read("口コミ集計", (c) => ({
+      facilityId: c.need("施設番号"), media: c.need("媒体"), month: c.month("対象月"), count: c.number("件数", 0),
+      score: c.number("平均点", 0), foreign: c.number("外国語件数", 0), provenance: c.source(),
+    })),
+    reviewPoints: read("口コミ要点", (c) => {
+      const summary = c.text("要点");
+      // 口コミの本文を写さないための上限
+      if (summary.length > 100) throw new Skip("要点が100文字を超える（本文は写さず短くまとめる）");
+      return {
+        facilityId: c.need("施設番号"), month: c.month("対象月"), category: c.need("分類"),
+        count: c.number("件数", 0), summary, provenance: c.source(),
+      };
+    }),
+    complaintProducts: read("不満と商材", (c) => ({
+      category: c.need("分類"), serviceId: c.need("サービス番号"), note: c.text("提案メモ"),
+    })),
+    otaRuns: read("OTA診断", (c) => ({
+      facilityId: c.need("施設番号"), date: c.needDate("診断日"), sheetUrl: safeUrl(c.need("診断シートURL")),
+    })),
+    casePublications: read("事例の公開", (c) => ({
+      caseId: c.need("事例番号"), publicOk: c.text("社外公開") === "可", checkedOn: c.date("確認日"),
+    })),
+    comparisons: read("競合比較", (c) => ({
+      serviceId: c.need("サービス番号"), item: c.need("比較項目"), ours: c.text("自社の内容"),
+      competitor: c.need("競合名"), theirs: c.text("競合の内容"), provenance: c.source(),
+    })),
+    figures: read("提案の数字", (c) => ({
+      proposal: c.need("提案名"), item: c.need("項目"), value: c.need("数値"), unit: c.text("単位"),
+      // 区分が書かれていない数字は実測と扱わない
+      basis: c.text("区分") === "実測" ? ("実測" as const) : ("仮定" as const),
+      expiresOn: c.date("有効期限"), provenance: c.source(),
+    })),
+    goals: read("目標", (c) => ({
+      facilityId: c.need("施設番号"), serviceId: c.text("サービス番号"), metric: c.need("指標名"),
+      month: c.month("対象月"), target: c.number("目標値"),
+      direction: c.text("良い向き") === "以下" ? ("以下" as const) : ("以上" as const),
+    })),
+    actuals: read("実績", (c) => ({
+      facilityId: c.need("施設番号"), metric: c.need("指標名"), month: c.month("対象月"),
+      value: c.number("値"), unit: c.text("単位"), provenance: c.source(),
+    })),
     sources: read("収集許可", (c) => ({
       id: c.need("取得元番号"), name: c.need("取得元名"), url: safeUrl(c.text("URL")), purpose: c.text("目的"),
       termsUrl: safeUrl(c.text("規約URL")), termsCheckedOn: c.text("規約確認日"), intervalDays: c.number("頻度日数", 0),
@@ -164,6 +228,11 @@ function cells(row: Row, note: (message: string) => void) {
     note(`${column}が数字として読めないため、不明として扱っています`);
     return null;
   };
+  const month = (column: string) => {
+    const m = parseMonth(need(column));
+    if (!m) throw new Skip(`${column}の形が違う（2026/01 の形）`);
+    return m;
+  };
   const list = (column: string) => text(column).split(/[、,，・\s]+/).filter(Boolean);
   const oneOf = <T extends string>(column: string, allowed: readonly T[]) => {
     const v = need(column) as T;
@@ -186,5 +255,5 @@ function cells(row: Row, note: (message: string) => void) {
     const fetched = text("取得日");
     return makeProvenance(text("出典URL"), parseDate(fetched) ?? "", text("確度"));
   };
-  return { text, need, date, needDate, number, list, oneOf, conditions, source };
+  return { text, need, date, needDate, month, number, list, oneOf, conditions, source };
 }

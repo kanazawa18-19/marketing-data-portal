@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { coverage } from "./coverageMap";
 import { statusAt } from "./facilityStatus";
+import { buildPortalData } from "../lib/portalData";
 import { adoption, facility, facilityEvent, service, source } from "./fixtures";
 import { upcomingOpenings } from "./openings";
 import { PREFECTURES, PREFECTURE_TILES } from "./prefectures";
@@ -83,7 +84,7 @@ describe("営業地図", () => {
 
 describe("施設の検索", () => {
   const data: PortalData = {
-    sources: [],
+    ...buildPortalData({}).data,
     facilities: [facility(), facility({ id: "F2", name: "架空ビジネスホテル", rooms: null })],
     organizations: [{ id: "O1", name: "架空リゾート", kind: "チェーン", provenance: source }],
     relations: [{ facilityId: "F1", role: "チェーン", orgId: "O1", start: "", end: "", provenance: source }],

@@ -4,9 +4,30 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useGoogleAuth } from "@/hooks/useGoogleAuth";
 
+const MENU = [
+  { href: "/", label: "ホーム" },
+  { href: "/facilities", label: "施設一覧" },
+  { href: "/timeline", label: "施策タイムライン" },
+  { href: "/market", label: "市場・施設" },
+];
+
 export default function Navigation() {
   const { user, signIn, signOut, accessToken } = useGoogleAuth();
   const pathname = usePathname();
+
+  const links = MENU.map(({ href, label }) => (
+    <Link
+      key={href}
+      href={href}
+      className={`shrink-0 text-sm font-medium transition-colors ${
+        (href === "/" ? pathname === "/" : pathname.startsWith(href))
+          ? "text-indigo-600 border-b-2 border-indigo-600 pb-1"
+          : "text-gray-500 hover:text-gray-900"
+      }`}
+    >
+      {label}
+    </Link>
+  ));
 
   return (
     <nav className="bg-white border-b border-gray-200 sticky top-0 z-50">
@@ -21,40 +42,7 @@ export default function Navigation() {
                 マーケティングポータル
               </span>
             </Link>
-            {accessToken && (
-              <div className="hidden md:flex items-center gap-6">
-                <Link
-                  href="/"
-                  className={`text-sm font-medium transition-colors ${
-                    pathname === "/"
-                      ? "text-indigo-600 border-b-2 border-indigo-600 pb-1"
-                      : "text-gray-500 hover:text-gray-900"
-                  }`}
-                >
-                  ホーム
-                </Link>
-                <Link
-                  href="/facilities"
-                  className={`text-sm font-medium transition-colors ${
-                    pathname.startsWith("/facilities")
-                      ? "text-indigo-600 border-b-2 border-indigo-600 pb-1"
-                      : "text-gray-500 hover:text-gray-900"
-                  }`}
-                >
-                  施設一覧
-                </Link>
-                <Link
-                  href="/timeline"
-                  className={`text-sm font-medium transition-colors ${
-                    pathname.startsWith("/timeline")
-                      ? "text-indigo-600 border-b-2 border-indigo-600 pb-1"
-                      : "text-gray-500 hover:text-gray-900"
-                  }`}
-                >
-                  施策タイムライン
-                </Link>
-              </div>
-            )}
+            {accessToken && <div className="hidden md:flex items-center gap-6">{links}</div>}
           </div>
           <div className="flex items-center gap-3">
             {user ? (
@@ -86,6 +74,7 @@ export default function Navigation() {
             )}
           </div>
         </div>
+        {accessToken && <div className="flex md:hidden items-center gap-5 overflow-x-auto pb-2">{links}</div>}
       </div>
     </nav>
   );

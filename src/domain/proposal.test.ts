@@ -44,6 +44,26 @@ describe("提案の材料", () => {
     expect(similarCases(data, "F1", "S1").map((c) => c.isPublic)).toEqual([true, false]);
     expect(marketReport(data, "F1", "2026-02-01")?.cases.map((c) => c.id)).toEqual(["C1"]);
   });
+  it("市場レポートの事例は、同じ地域・施設タイプに近いものから並べる", () => {
+    const publicCase = (id: string, facilityId: string) => ({
+      id, serviceId: "S1", facilityId, title: "架空事例", url: "https://example.com/", provenance: source,
+    });
+    const sorted = marketReport(
+      empty({
+        facilities: [
+          facility(),
+          facility({ id: "F2", prefecture: "沖縄県", type: "ホテル" }),
+          facility({ id: "F3", prefecture: "沖縄県" }),
+          facility({ id: "F4", type: "ホテル" }),
+        ],
+        cases: [publicCase("C2", "F2"), publicCase("C3", "F3"), publicCase("C4", "F4")],
+        casePublications: ["C2", "C3", "C4"].map((caseId) => ({ caseId, publicOk: true, checkedOn: "2026-01-01" })),
+      }),
+      "F1",
+      "2026-02-01"
+    );
+    expect(sorted?.cases.map((c) => c.id)).toEqual(["C4", "C3", "C2"]);
+  });
   it("市場レポートは出典の無い数字を出さない", () => {
     const point = { metric: "架空指標", areaKind: "県", area: "長野県", value: 1, unit: "", sample: 50 };
     const report = (provenance: typeof source) =>

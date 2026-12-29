@@ -63,6 +63,18 @@ export function marketReport(data: PortalData, facilityId: string, date: string,
     Boolean(x.provenance.sourceUrl && x.provenance.fetchedOn);
   const points = data.market.filter((p) => areas.includes(p.area) && p.month <= date.slice(0, 7) && sourced(p));
 
+  // 公開事例は、同じ市区町村・都道府県・施設タイプの順に近いものから並べる
+  const closeness = (facilityId: string) => {
+    const f = data.facilities.find((x) => x.id === facilityId);
+    if (!f) return 0;
+    const samePrefecture = f.prefecture !== "" && f.prefecture === facility.prefecture;
+    return (
+      (samePrefecture && f.city !== "" && f.city === facility.city ? 4 : 0) +
+      (samePrefecture ? 3 : 0) +
+      (f.type !== "" && f.type === facility.type ? 2 : 0)
+    );
+  };
+
   return {
     name: facility.name,
     area: `${facility.prefecture}${facility.city}`,
@@ -70,6 +82,8 @@ export function marketReport(data: PortalData, facilityId: string, date: string,
     events: facility.prefecture
       ? upcomingEvents(data.regionEvents.filter(sourced), date, 180, facility.prefecture)
       : [],
-    cases: data.cases.filter((c) => c.url && isPublicCase(data, c.id)),
+    cases: data.cases
+      .filter((c) => c.url && isPublicCase(data, c.id))
+      .sort((a, b) => closeness(b.facilityId) - closeness(a.facilityId)),
   };
 }

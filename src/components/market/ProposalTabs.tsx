@@ -133,6 +133,9 @@ export function ReportTab({ data, date }: TabProps) {
           印刷・PDFにする
         </button>
       </div>
+      {report.cases.length > 0 && (
+        <p className="text-xs text-amber-700 print:hidden">事例名はそのまま社外の紙に載ります。印刷する前に確かめてください。</p>
+      )}
       <Card>
         <h2 className="text-base font-bold">{report.name} 様 市場レポート</h2>
         <p className="text-xs text-gray-500">{report.area} ・ {date} 時点。地域の集計値で、個別の施設の実績ではありません。</p>

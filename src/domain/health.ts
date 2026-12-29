@@ -121,7 +121,7 @@ export function healthCheck(data: PortalData, facilityId: string, date: string):
       records: data.itItems.filter((i) => i.facilityId === facilityId),
     },
     {
-      label: "予約サイトの掲載診断", tab: "ota",
+      label: "OTA診断", tab: "ota",
       status: latestRun ? "参考" : "取れていない",
       details: latestRun ? [`診断${runs.length}回分（最新 ${latestRun}）`] : ["診断の登録がない"],
       records: [],

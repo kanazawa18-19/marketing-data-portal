@@ -45,7 +45,7 @@ export const DIAGNOSIS_TABS: Tab[] = [
   { id: "price", label: "料金の比較", needs: ["施設台帳", "料金記録"], uses: ["競合施設"], Component: PriceTab },
   { id: "reviews", label: "口コミ", needs: ["施設台帳"], uses: ["口コミ集計", "口コミ要点", "不満と商材", "自社サービス"], Component: ReviewTab },
   { id: "fit", label: "商材との相性", needs: ["施設台帳", "自社サービス", "相性条件"], uses: ["施設のIT", "サイト確認", "予約エンジン対応表"], Component: FitTab },
-  { id: "ota", label: "掲載診断", needs: ["施設台帳", "OTA診断"], uses: [], Component: OtaTab },
+  { id: "ota", label: "OTA診断", needs: ["施設台帳", "OTA診断"], uses: [], Component: OtaTab },
 ];
 
 export const PROPOSAL_TABS: Tab[] = [

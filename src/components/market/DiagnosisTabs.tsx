@@ -1,6 +1,6 @@
 "use client";
 
-// 施設の診断のタブ: 健康診断・サイト・料金・口コミ・商材との相性・掲載診断
+// 施設の診断のタブ: 健康診断・サイト・料金・口コミ・商材との相性・OTA診断
 import Link from "next/link";
 import { useState } from "react";
 import { healthCheck, type HealthStatus } from "@/domain/health";

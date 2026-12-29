@@ -10,7 +10,8 @@ export function parseDate(value: string): string | null {
 }
 
 export function parseMonth(value: string): string | null {
-  const m = value.trim().match(/^(\d{4})[-/](\d{1,2})$/);
+  // シートは「2026/01」を1日の日付に直すことがあるので、1日だけは月として読む
+  const m = value.trim().match(/^(\d{4})[-/](\d{1,2})(?:[-/]0?1)?$/);
   if (!m || Number(m[2]) < 1 || Number(m[2]) > 12) return null;
   return `${m[1]}-${m[2].padStart(2, "0")}`;
 }

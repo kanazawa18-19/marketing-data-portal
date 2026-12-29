@@ -113,10 +113,13 @@ describe("契約後の効果", () => {
     expect(caseCandidates(data, "2026-02-01").candidates).toHaveLength(1);
   });
   it("基準日の月は集計中として判定せず、候補にしない", () => {
-    const rows = effectRows(data, facility(), "2025-12-10");
+    // 当月の途中で取った実績
+    const early = { ...source, fetchedOn: "2025-12-05" };
+    const current = { ...data, actuals: data.actuals.map((a) => ({ ...a, provenance: early })) };
+    const rows = effectRows(current, facility(), "2025-12-10");
     expect(rows[1]).toMatchObject({ pending: true, achieved: null, gap: null });
     expect(achievedStreaks(rows)).toEqual([{ metric: "架空指標", months: 1, latest: "2025-11" }]);
-    expect(caseCandidates(data, "2025-12-10").candidates).toEqual([]);
+    expect(caseCandidates(current, "2025-12-10").candidates).toEqual([]);
   });
   it("取り直した値を使い、基準日より後に取った値は使わない", () => {
     const later = (fetchedOn: string, value: number) => ({ ...region("2025-12", value), provenance: { ...source, fetchedOn } });

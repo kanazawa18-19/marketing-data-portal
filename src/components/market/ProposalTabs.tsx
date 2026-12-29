@@ -5,6 +5,7 @@ import { useState } from "react";
 import { achievedStreaks, caseCandidates, effectRows, type EffectRow } from "@/domain/effect";
 import { comparisonTable, figureProblems, marketReport, similarCases } from "@/domain/proposal";
 import { isInternalUrl } from "@/domain/provenance";
+import { latestBy } from "@/domain/records";
 import { simulate, type RoiInput } from "@/domain/roi";
 import {
   Card, Empty, ExternalLink, Input, Paged, Reasons, Select, SourceNote,
@@ -247,7 +248,8 @@ export function EffectTab({ data, date }: TabProps) {
   if (!facility) return <Empty>施設台帳に施設がありません。</Empty>;
   const rows = effectRows(data, facility, date);
   const services = new Map(data.services.map((s) => [s.id, s.name]));
-  const actuals = data.actuals.filter((a) => a.facilityId === facility.id);
+  // 出典は、判定に使った行（取得日がいちばん新しいもの）を出す
+  const actuals = latestBy(data.actuals.filter((a) => a.facilityId === facility.id), (a) => [a.metric, a.month], date);
 
   return (
     <div className="space-y-3">
@@ -277,7 +279,6 @@ export function EffectTab({ data, date }: TabProps) {
             <EffectDetail row={r} />
             {actuals
               .filter((a) => a.metric === r.goal.metric && a.month === r.goal.month)
-              .slice(-1)
               .map((a, n) => <SourceNote key={n} of={a.provenance} label="実績" />)}
           </Card>
         )}
